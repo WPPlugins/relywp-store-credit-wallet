@@ -1,0 +1,690 @@
+/**
+ * Customers list-table enhancements and Customer Overview page styles.
+ *
+ * @package RelyWP Store Credit
+ */
+
+/* -------------------------------------------------------------------------
+ * Shared design tokens
+ * ---------------------------------------------------------------------- */
+.sscp-customer-detail,
+.sscp-customers-table {
+	--sscp-bg: #f5f7fb;
+	--sscp-card: #ffffff;
+	--sscp-border: #e6e9f0;
+	--sscp-muted: #64748b;
+	--sscp-text: #0f172a;
+	--sscp-primary: #b8860b;
+	--sscp-primary-soft: rgba(184, 134, 11, 0.12);
+	--sscp-success: #16a34a;
+	--sscp-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+	--sscp-shadow-soft: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+/* -------------------------------------------------------------------------
+ * Customers list table
+ * ---------------------------------------------------------------------- */
+.sscp-customers-table .sscp-customer-cell {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.sscp-customers-table .sscp-customer-cell img {
+	border-radius: 50%;
+	border: 2px solid #eef2ff;
+	flex: 0 0 auto;
+}
+
+.sscp-customers-table .sscp-customer-cell__meta {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.sscp-customers-table .sscp-customer-cell__meta .row-title {
+	font-weight: 600;
+}
+
+.sscp-customers-table .sscp-customer-cell__meta small {
+	color: var(--sscp-muted);
+	word-break: break-all;
+}
+
+.sscp-customers-table .sscp-amount-positive {
+	color: #15803d;
+	font-weight: 600;
+}
+
+.sscp-customers-table .sscp-amount-negative {
+	color: #b91c1c;
+	font-weight: 600;
+}
+
+.sscp-customers-table .sscp-cell-total {
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--sscp-text);
+}
+
+.sscp-customers-table .sscp-cell-stats {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+	color: var(--sscp-muted);
+}
+
+.sscp-customers-table .sscp-cell-stats strong {
+	color: var(--sscp-text);
+}
+
+/* Inline manage-credit controls */
+.sscp-credit-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 150px;
+}
+
+.sscp-credit-actions .sscp-credit-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.sscp-credit-actions .sscp-credit-input,
+.sscp-credit-actions .sscp-credit-reason {
+	width: 100%;
+	padding: 5px 8px;
+	border-radius: 8px;
+	border: 1px solid #e5e7eb;
+	font-size: 12px;
+	background: #ffffff;
+	color: var(--sscp-text);
+}
+
+.sscp-credit-actions .sscp-credit-buttons {
+	display: flex;
+	gap: 6px;
+}
+
+.sscp-credit-actions .sscp-credit-buttons .button {
+	flex: 1 1 0;
+	text-align: center;
+	justify-content: center;
+}
+
+.sscp-credit-actions .sscp-credit-loading {
+	display: none;
+}
+
+.sscp-credit-actions .sscp-credit-loading .spinner {
+	float: none;
+	margin: 0;
+}
+
+.sscp-credit-inline-message {
+	display: none;
+	margin-top: 4px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.sscp-credit-inline-message.is-success {
+	background: rgba(22, 163, 74, 0.12);
+	color: #15803d;
+}
+
+.sscp-credit-inline-message.is-error {
+	background: rgba(239, 68, 68, 0.12);
+	color: #b91c1c;
+}
+
+.sscp-customers-table .sscp-view-customer.button {
+	white-space: nowrap;
+}
+
+/* Column sizing */
+.sscp-customers-table .column-account,
+.sscp-customers-table .column-voucher,
+.sscp-customers-table .column-total {
+	width: 9%;
+}
+
+.sscp-customers-table .column-stats {
+	width: 14%;
+}
+
+.sscp-customers-table .column-manage {
+	width: 16%;
+}
+
+.sscp-customers-table .column-actions {
+	width: 9%;
+}
+
+/* -------------------------------------------------------------------------
+ * Customer Overview page
+ * ---------------------------------------------------------------------- */
+.sscp-customer-detail {
+	max-width: none;
+}
+
+/* The .wrap already carries a 16px top margin, so the toolbar only spaces the
+   hero below it. */
+.sscp-customer-detail__toolbar {
+	margin: 0 0 16px;
+}
+
+.sscp-customer-detail__toolbar .button,
+.sscp-customer-hero__right .button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 0 16px;
+	border-radius: 999px;
+	font-weight: 600;
+}
+
+.sscp-customer-detail__toolbar .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	line-height: 16px;
+}
+
+.sscp-customer-hero {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 24px;
+	background: var(--sscp-card);
+	border: 1px solid var(--sscp-border);
+	border-radius: 18px;
+	padding: 18px 24px;
+	box-shadow: var(--sscp-shadow);
+}
+
+.sscp-customer-hero__profile {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+
+.sscp-customer-hero__profile img {
+	border-radius: 50%;
+	border: 3px solid #fdf6e3;
+	box-shadow: 0 5px 24px rgba(184, 134, 11, 0.18);
+}
+
+/* Core's `.wrap h1` adds 9px/4px of vertical padding, which pushes the name off
+   the avatar's centre line. */
+.sscp-customer-hero__meta h1 {
+	margin: 0;
+	padding: 0;
+	font-size: 26px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--sscp-text);
+}
+
+.sscp-customer-hero__meta p {
+	margin: 4px 0 0;
+	color: var(--sscp-muted);
+}
+
+.sscp-customer-hero__right {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.sscp-customer-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	gap: 20px;
+}
+
+.sscp-customer-main,
+.sscp-customer-sidebar {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+/* There are always exactly five stat cards, so the columns are declared rather
+   than auto-fitted: auto-fit stretches the odd card out into a full-width block
+   whenever the row cannot hold all five. */
+.sscp-customer-stats {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.sscp-stat-card {
+	display: flex;
+	flex-direction: column;
+	background: var(--sscp-card);
+	border: 1px solid var(--sscp-border);
+	border-radius: 18px;
+	padding: 18px 16px;
+	box-shadow: var(--sscp-shadow-soft);
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+	text-align: center;
+}
+
+.sscp-stat-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+}
+
+.sscp-stat-card .sscp-stat-card__label {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	font-size: 11px;
+	color: var(--sscp-muted);
+	margin-bottom: 10px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	line-height: 1.3;
+}
+
+.sscp-stat-card .sscp-stat-card__label .dashicons {
+	width: 42px;
+	height: 42px;
+	font-size: 22px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 12px;
+	background: var(--sscp-primary-soft);
+	color: var(--sscp-primary);
+	flex: 0 0 auto;
+}
+
+.sscp-stat-card .sscp-stat-card__value {
+	font-size: 22px;
+	font-weight: 700;
+	color: var(--sscp-text);
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+}
+
+.sscp-stat-card .sscp-stat-card__value .woocommerce-Price-amount,
+.sscp-stat-card .sscp-stat-card__value .woocommerce-Price-amount bdi,
+.sscp-stat-card .sscp-stat-card__value .woocommerce-Price-currencySymbol {
+	font-size: inherit;
+	font-weight: inherit;
+	line-height: inherit;
+	color: inherit;
+}
+
+.sscp-stat-card .sscp-stat-card__value .woocommerce-Price-amount {
+	white-space: nowrap;
+	display: inline-block;
+}
+
+.sscp-panel {
+	background: var(--sscp-card);
+	border: 1px solid var(--sscp-border);
+	border-radius: 18px;
+	padding: 22px;
+	box-shadow: var(--sscp-shadow-soft);
+}
+
+.sscp-panel h2 {
+	margin: 0 0 16px;
+	padding: 0;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.4;
+	color: var(--sscp-text);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sscp-panel h2 .dashicons {
+	width: 20px;
+	height: 20px;
+	font-size: 20px;
+	line-height: 20px;
+	flex: 0 0 auto;
+	color: var(--sscp-muted);
+}
+
+.sscp-details-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+}
+
+.sscp-details-list li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	border-bottom: 1px dashed #e5e7eb;
+	padding-bottom: 10px;
+}
+
+.sscp-details-list li:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.sscp-details-list span {
+	color: var(--sscp-muted);
+	font-size: 13px;
+}
+
+.sscp-details-list strong {
+	color: var(--sscp-text);
+	font-weight: 600;
+	text-align: right;
+}
+
+/* Adjust credit panel (sidebar) */
+.sscp-credit-adjust .sscp-credit-actions {
+	min-width: 0;
+	gap: 12px;
+}
+
+.sscp-credit-adjust .sscp-credit-controls {
+	gap: 10px;
+}
+
+.sscp-credit-adjust .sscp-credit-input,
+.sscp-credit-adjust .sscp-credit-reason {
+	padding: 8px 10px;
+	font-size: 13px;
+	border-radius: 10px;
+}
+
+/* Matched to the inputs above them rather than padded out from the default
+   button height, so the panel keeps one rhythm. */
+.sscp-credit-adjust .sscp-credit-buttons .button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 34px;
+	padding: 0 10px;
+}
+
+/* Gift voucher form (sidebar) */
+.sscp-gift-voucher__intro {
+	margin: 0 0 14px;
+	color: var(--sscp-muted);
+	font-size: 13px;
+}
+
+.sscp-gift-voucher-form .sscp-field {
+	margin-bottom: 14px;
+}
+
+.sscp-gift-voucher-form .sscp-field label {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--sscp-text);
+}
+
+.sscp-gift-voucher-form .sscp-field input {
+	width: 100%;
+	padding: 8px 10px;
+	border-radius: 10px;
+	border: 1px solid #e5e7eb;
+	font-size: 13px;
+	background: #ffffff;
+	color: var(--sscp-text);
+}
+
+.sscp-gift-voucher-form .sscp-required {
+	color: #b91c1c;
+}
+
+.sscp-gift-voucher-form button[type="submit"] {
+	width: 100%;
+	margin-top: 4px;
+	justify-content: center;
+	text-align: center;
+}
+
+/* Panel tables. The Expiring Credit tab renders its own wrapper (shared with the
+   front-end account page), so it is matched here too and the four tabs stay
+   visually identical. */
+.sscp-table-wrap {
+	overflow-x: auto;
+}
+
+.sscp-table-wrap table,
+.sscp-customer-detail .sscp-expiring-wrap table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: 14px;
+	overflow: hidden;
+	border: 1px solid var(--sscp-border);
+	box-shadow: none;
+}
+
+.sscp-table-wrap th,
+.sscp-table-wrap td,
+.sscp-customer-detail .sscp-expiring-wrap th,
+.sscp-customer-detail .sscp-expiring-wrap td {
+	padding: 12px 14px;
+	vertical-align: middle;
+}
+
+.sscp-table-wrap thead th,
+.sscp-customer-detail .sscp-expiring-wrap thead th {
+	background: #f1f5f9;
+	color: #475467;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.sscp-customer-detail .sscp-expiring-wrap tfoot th,
+.sscp-customer-detail .sscp-expiring-wrap tfoot td {
+	background: #f8fafc;
+	border-top: 1px solid var(--sscp-border);
+	font-weight: 700;
+	color: var(--sscp-text);
+}
+
+.sscp-table-wrap tbody tr:hover,
+.sscp-customer-detail .sscp-expiring-wrap tbody tr:hover {
+	background: #f8fafc;
+}
+
+/* Empty-state rows read as a message, not as data. */
+.sscp-table-wrap tbody tr:only-child td[colspan] {
+	color: var(--sscp-muted);
+}
+
+.sscp-credit-type {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: capitalize;
+	background: rgba(100, 116, 139, 0.12);
+	color: #475569;
+}
+
+.sscp-voucher-status {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: capitalize;
+}
+
+.sscp-voucher-status.is-active {
+	background: rgba(22, 163, 74, 0.12);
+	color: #15803d;
+}
+
+.sscp-voucher-status.is-used {
+	background: rgba(100, 116, 139, 0.12);
+	color: #475569;
+}
+
+.sscp-voucher-status.is-expired,
+.sscp-voucher-status.is-cancelled {
+	background: rgba(239, 68, 68, 0.12);
+	color: #b91c1c;
+}
+
+/* Expiring credit breakdown. */
+.sscp-expiring-wrap {
+	overflow-x: auto;
+}
+
+.sscp-expiring-table .sscp-expiring-amount {
+	font-weight: 600;
+}
+
+.sscp-expiring-original {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--sscp-muted);
+}
+
+/* Pinned to the foot of the card so the stat values stay on one line across the
+   row - only Account Credit carries a sub-line. */
+.sscp-stat-card__sub {
+	display: block;
+	margin-top: auto;
+	padding-top: 8px;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--sscp-muted);
+}
+
+.sscp-expiring-empty {
+	margin: 0;
+	color: var(--sscp-muted);
+}
+
+/* Customer Overview section tabs. */
+.sscp-hidden {
+	display: none !important;
+}
+
+/* Underline tabs. The panel they switch is a detached, rounded card, so the tabs
+   mark the active section with a rule of their own rather than trying to join a
+   corner they never touch. */
+.sscp-cd-tabs-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin: 0;
+	border-bottom: 1px solid var(--sscp-border);
+}
+
+.sscp-cd-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: none;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	margin: 0 0 -1px;
+	padding: 10px 14px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--sscp-muted);
+	cursor: pointer;
+}
+
+.sscp-cd-tab:hover {
+	color: var(--sscp-text);
+}
+
+.sscp-cd-tab:focus-visible {
+	outline: 2px solid var(--sscp-primary);
+	outline-offset: -2px;
+}
+
+.sscp-cd-tab.is-active {
+	color: var(--sscp-primary);
+	border-bottom-color: var(--sscp-primary);
+}
+
+.sscp-cd-tab .dashicons {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+	line-height: 18px;
+	flex: 0 0 auto;
+}
+
+/* -------------------------------------------------------------------------
+ * Responsive
+ * ---------------------------------------------------------------------- */
+
+/* Below this the main column can no longer hold five readable stat cards. */
+@media screen and (max-width: 1400px) {
+	.sscp-customer-stats {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media screen and (max-width: 900px) {
+	.sscp-customer-hero {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+	}
+
+	.sscp-customer-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.sscp-details-list li {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+	}
+
+	.sscp-details-list strong {
+		text-align: left;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.sscp-customer-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.sscp-customer-hero__profile {
+		gap: 14px;
+	}
+
+	.sscp-customer-hero__meta h1 {
+		font-size: 22px;
+	}
+
+	.sscp-cd-tab {
+		padding: 10px;
+	}
+}

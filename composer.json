@@ -1,0 +1,18 @@
+{
+	"name": "relywp/relywp-store-credit-wallet",
+	"description": "Store credit and account credit for WooCommerce - flexible vouchers, account balances, and a sleek redemption tool.",
+	"type": "wordpress-plugin",
+	"license": "GPL-3.0-or-later",
+	"require": {
+		"php": ">=7.2",
+		"freemius/wordpress-sdk": "^2.13"
+	},
+	"autoload": {
+		"files": [
+			"vendor/freemius/wordpress-sdk/start.php"
+		]
+	},
+	"config": {
+		"optimize-autoloader": true
+	}
+}

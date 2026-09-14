@@ -1,0 +1,394 @@
+/* Admin Header Styles */
+.sscp-admin-header {
+    background: linear-gradient(135deg, #b8860b 0%, #8a6209 100%);
+    margin: -10px -20px 20px -22px;
+    width: calc(100% + 22px);
+    padding: 0;
+    border-radius: 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.sscp-admin-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+    pointer-events: none;
+}
+
+.sscp-header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 25px 40px 20px 40px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Left side branding */
+.sscp-header-left {
+    flex: 1;
+}
+
+.sscp-plugin-branding {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.sscp-plugin-icon {
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sscp-plugin-icon .dashicons {
+    font-size: 32px;
+    color: #fff;
+    line-height: 1;
+}
+
+.sscp-plugin-info h1.sscp-plugin-name {
+    margin: 0 0 5px 0;
+    padding: 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    line-height: 1.2;
+}
+
+.sscp-plugin-info h2.sscp-page-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    line-height: 1.3;
+}
+
+/* Right side navigation */
+.sscp-header-right {
+    flex: 0 0 auto;
+}
+
+.sscp-header-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+/* Compact stats bar */
+.sscp-stats-bar {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 4px 10px;
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+    text-align: center;
+}
+
+.sscp-stats-item {
+    display: grid;
+    grid-template-columns: auto;
+    gap: 2px;
+    padding: 4px 8px;
+}
+
+.sscp-stats-item:last-child {
+    border-right: 0;
+}
+
+.sscp-stats-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1;
+}
+
+.sscp-stats-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.1;
+}
+
+/* Page Navigation */
+.sscp-nav-pages {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sscp-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.sscp-nav-link:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.sscp-nav-link.active {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.sscp-nav-link .dashicons {
+    line-height: 1;
+}
+
+.sscp-nav-text {
+    white-space: nowrap;
+}
+
+/* Action Links */
+.sscp-action-links {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+/* Horizontal tools row combining stats + actions */
+.sscp-header-tools {
+    display: flex;
+    gap: 18px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.sscp-action-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sscp-action-link:hover {
+    color: #fff;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+}
+
+.sscp-action-link .dashicons {
+    line-height: 1;
+}
+
+.sscp-link-upgrade {
+    background: rgba(255, 193, 7, 0.2);
+    border-color: rgba(255, 193, 7, 0.4);
+    color: #fff;
+}
+
+.sscp-link-upgrade:hover {
+    background: rgba(255, 193, 7, 0.3);
+    border-color: rgba(255, 193, 7, 0.6);
+}
+
+.sscp-premium-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px 8px 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+}
+
+.sscp-premium-badge .dashicons {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .sscp-nav-text {
+        display: none;
+    }
+    
+    .sscp-nav-link {
+        padding: 10px;
+        min-width: 40px;
+        justify-content: center;
+    }
+    
+    .sscp-action-link span:not(.dashicons) {
+        display: none;
+    }
+    
+    .sscp-action-link {
+        padding: 8px;
+        min-width: 32px;
+        justify-content: center;
+    }
+
+    .sscp-stats-bar {
+        gap: 8px;
+        padding: 6px 8px;
+    }
+    .sscp-stats-item {
+        padding: 2px 6px;
+    }
+    .sscp-header-tools { gap: 10px; }
+}
+
+@media (max-width: 768px) {
+    .sscp-header-content {
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .sscp-header-right {
+        width: 100%;
+    }
+    
+    .sscp-header-nav {
+        align-items: center;
+        width: 100%;
+    }
+    
+    .sscp-nav-pages {
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .sscp-action-links {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .sscp-header-content {
+        padding: 20px 15px;
+    }
+    
+    .sscp-plugin-branding {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+    
+    .sscp-plugin-icon {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .sscp-plugin-icon .dashicons {
+        font-size: 28px;
+    }
+    
+    .sscp-plugin-info h1.sscp-plugin-name {
+        font-size: 24px;
+    }
+    
+    .sscp-nav-pages {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    
+    .sscp-action-links {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+}
+
+/* RelyWP logo in header */
+.sscp-relywp-logo-link {
+    padding: 5px 10px;
+}
+
+.sscp-relywp-logo {
+    height: 24px;
+    width: auto;
+    display: block;
+}
+
+/* Integration with existing WordPress admin styles */
+.wrap .sscp-admin-header + * {
+    margin-top: 0;
+}
+
+.wrap .sscp-admin-header + h1 {
+    display: none;
+}
+
+/* Fix for any floating elements after header */
+.sscp-admin-header + .clear {
+    display: none;
+}
+
+/*
+ * Admin notices are moved to just below the header by core (see the
+ * .wp-header-end marker in the header template), which leaves them outside
+ * .wrap - so apply the same gutters .wrap uses to line them up with the page.
+ */
+.sscp-admin-header ~ .notice,
+.sscp-admin-header ~ div.updated,
+.sscp-admin-header ~ div.error {
+    margin: 0 20px 15px 2px;
+}
+
+/* Left menu: visual separator inside plugin submenu (non-clickable placeholder) */
+#adminmenu #toplevel_page_sscp-settings ul.wp-submenu a[href*="page=sscp-separator-1"] {
+    pointer-events: none;
+    display: block;
+    height: 0;
+    padding: 0 !important;
+    margin: 8px 0 7px 0 !important;
+    border-top: 1px solid #e2e4e7;
+    color: transparent !important;
+    background: transparent !important;
+}
+
+#adminmenu #toplevel_page_sscp-settings ul.wp-submenu a[href*="page=sscp-separator-1"]:focus {
+    box-shadow: none;
+}

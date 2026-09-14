@@ -1,0 +1,48 @@
+/* RelyWP Store Credit - migration tool styles. */
+
+.sscp-migration-page .sscp-info-box {
+	margin: 1.5rem 0;
+}
+
+.sscp-migration-page .form-table th {
+	width: 200px;
+}
+
+.sscp-migration-log {
+	margin-top: 2rem;
+}
+
+.sscp-migration-log__entries {
+	max-height: 22rem;
+	overflow-y: auto;
+	background: #ffffff;
+	border: 1px solid #ccd0d4;
+	padding: 1rem;
+	font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.sscp-migration-log__entry {
+	margin: 0 0 0.75rem;
+}
+
+.sscp-migration-log__entry:last-child {
+	margin-bottom: 0;
+}
+
+.sscp-migration-log__entry--success {
+	color: #017c3a;
+}
+
+.sscp-migration-log__entry--error {
+	color: #b52727;
+}
+
+.sscp-migration-log__entry--warning {
+	color: #8a6d3b;
+}
+
+.sscp-migration-log__entry--info {
+	color: #1b5eab;
+}

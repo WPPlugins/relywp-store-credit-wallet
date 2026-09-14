@@ -1,0 +1,3348 @@
+/**
+ * RelyWP Store Credit - frontend redemption tool & compact widget.
+ */
+
+:root {
+	--sscp-primary: #b8860b;
+	--sscp-secondary: #8a6209;
+
+	/* Derived accents - these follow whatever --sscp-primary/secondary are set to. */
+	--sscp-gradient: linear-gradient( 135deg, var( --sscp-primary ) 0%, var( --sscp-secondary ) 100% );
+	--sscp-glow: color-mix( in srgb, var( --sscp-primary ) 15%, transparent );
+	--sscp-glow-strong: color-mix( in srgb, var( --sscp-primary ) 18%, transparent );
+	--sscp-tint: color-mix( in srgb, var( --sscp-primary ) 8%, #fff );
+	--sscp-tint-border: color-mix( in srgb, var( --sscp-primary ) 35%, #fff );
+	--sscp-icon-bg: linear-gradient( 135deg, color-mix( in srgb, var( --sscp-primary ) 14%, transparent ) 0%, color-mix( in srgb, var( --sscp-secondary ) 14%, transparent ) 100% );
+}
+
+/* ---------- Inline SVG icons (bundled emoji replacements) ---------- */
+.sscp-icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	flex: 0 0 auto;
+	vertical-align: -0.125em;
+}
+
+/* ---------- Redemption tool ---------- */
+.sscp-redeem-tool {
+	margin: 10px 0 32px;
+	border: 1px solid #e0e0e0;
+	border-radius: 12px;
+	background: #fff;
+	color: #333;
+	box-shadow: 0 4px 14px rgba( 0, 0, 0, .08 );
+	overflow: hidden;
+}
+
+/* Header */
+.sscp-redeem-tool .sscp-redeem-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	padding: 16px 20px;
+}
+
+.sscp-redeem-tool .sscp-redeem-title-section {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.sscp-redeem-tool .sscp-redeem-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	color: #2c3e50;
+	line-height: 1.2;
+}
+
+.sscp-redeem-tool .sscp-redeem-icon.dashicons {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	font-size: 24px;
+	line-height: 1;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-redeem-desc {
+	margin: 0;
+	font-size: 13px;
+	color: #6c757d;
+	line-height: 1.4;
+}
+
+/* Balance pill */
+.sscp-redeem-tool .sscp-redeem-summary {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	margin-left: auto;
+}
+
+.sscp-redeem-tool .sscp-redeem-balance-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	background: #f8f9fa;
+	border: 1px solid #e9ecef;
+	padding: 15px 20px;
+	border-radius: 25px;
+	white-space: nowrap;
+}
+
+.sscp-redeem-tool .sscp-redeem-pill-amount {
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-redeem-pill-label {
+	font-size: 14px;
+	font-weight: 500;
+	opacity: 0.8;
+	color: #6c757d;
+}
+
+/* Toggle button */
+.sscp-redeem-tool .sscp-redeem-toggle-btn {
+	background: var( --sscp-primary );
+	color: #fff;
+	border: 2px solid var( --sscp-primary );
+	padding: 15px 20px;
+	border-radius: 25px;
+	font-weight: 600;
+	font-size: 14px;
+	cursor: pointer;
+	white-space: nowrap;
+	text-transform: uppercase;
+	letter-spacing: .5px;
+	transition: all .3s ease;
+}
+
+.sscp-redeem-tool .sscp-redeem-toggle-btn:hover {
+	filter: brightness( .94 );
+	transform: translateY( -2px );
+	box-shadow: 0 4px 15px var( --sscp-glow-strong );
+}
+
+.sscp-redeem-tool .sscp-redeem-toggle-btn.active {
+	background: #495057;
+	border-color: #495057;
+}
+
+/* Dropdown */
+.sscp-redeem-tool .sscp-redeem-dropdown {
+	display: none;
+	border-top: 1px solid #e9ecef;
+}
+
+.sscp-redeem-tool .sscp-redeem-dropdown.active {
+	display: block;
+}
+
+/* Tabs */
+.sscp-redeem-tool .sscp-redeem-tabs {
+	display: flex;
+	background: #f8f9fa;
+	border-bottom: 1px solid #e9ecef;
+}
+
+.sscp-redeem-tool .sscp-redeem-tab {
+	flex: 1;
+	padding: 14px 16px;
+	background: none;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	font-weight: 600;
+	font-size: 14px;
+	color: #6c757d;
+	cursor: pointer;
+	transition: all .25s ease;
+}
+
+.sscp-redeem-tool .sscp-redeem-tab:hover {
+	background: #e9ecef;
+	color: #495057;
+}
+
+.sscp-redeem-tool .sscp-redeem-tab.active {
+	color: var( --sscp-primary );
+	background: #fff;
+	border-bottom-color: var( --sscp-primary );
+}
+
+/* Body */
+.sscp-redeem-tool .sscp-redeem-body {
+	padding: 0 20px;
+}
+
+.sscp-redeem-tool .sscp-redeem-tab-content {
+	display: none;
+	padding: 18px 0;
+}
+
+.sscp-redeem-tool .sscp-redeem-tab-content.active {
+	display: block;
+}
+
+.sscp-redeem-tool .sscp-redeem-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.sscp-redeem-tool .sscp-redeem-account .sscp-redeem-section-head {
+	justify-content: flex-start;
+}
+
+.sscp-redeem-tool .sscp-redeem-label {
+	display: block;
+	margin: 0;
+	font-weight: 600;
+	color: #2c3e50;
+}
+
+.sscp-redeem-tool .sscp-redeem-balance {
+	font-weight: 700;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-redeem-balance-circle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var( --sscp-tint );
+	border: 1px solid var( --sscp-tint-border );
+	color: var( --sscp-primary );
+	font-weight: 700;
+	font-size: 14px;
+	line-height: 1;
+	padding: 8px 16px;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+/* Combined account + vouchers layout (account left, vouchers stacked right) */
+.sscp-redeem-tool .sscp-redeem-columns {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) minmax( 0, 2fr );
+	gap: 24px;
+	align-items: start;
+}
+
+/* Only one section (no vouchers, or no account credit): single centered column */
+.sscp-redeem-tool .sscp-redeem-columns.sscp-redeem-columns-single {
+	grid-template-columns: minmax( 0, 1fr );
+	max-width: 900px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.sscp-redeem-tool .sscp-redeem-columns-single .sscp-redeem-account .sscp-redeem-section-head {
+	justify-content: center;
+}
+
+/* Account-only mode: keep the controls together as a compact centered card */
+.sscp-redeem-tool .sscp-redeem-columns-single .sscp-redeem-account {
+	width: 100%;
+	max-width: 520px;
+	margin: 0 auto;
+}
+
+/* "Enter Code" tab: match the centered, single-column account card so the
+   "Have a credit voucher code?" section lines up with the account-only width. */
+.sscp-redeem-tool .sscp-redeem-code {
+	width: 100%;
+	max-width: 520px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.sscp-redeem-tool .sscp-redeem-code .sscp-redeem-section-head {
+	justify-content: center;
+}
+
+/* Claim button spans the full width of the "Enter Code" section (drops onto its
+   own line below the code input). */
+.sscp-redeem-tool .sscp-redeem-code .sscp-claim-code.button {
+	flex: 1 1 100%;
+	width: 100%;
+}
+
+.sscp-redeem-tool .sscp-redeem-col {
+	min-width: 0;
+}
+
+@media ( max-width: 782px ) {
+	.sscp-redeem-tool .sscp-redeem-columns {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
+}
+
+.sscp-redeem-amount-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+	flex-wrap: wrap;
+}
+
+.sscp-redeem-tool input[type="number"],
+.sscp-redeem-tool input[type="text"],
+.sscp-redeem-tool select {
+	padding: 9px 12px;
+	border: 1px solid #d1d5db;
+	border-radius: 8px;
+	min-width: 120px;
+	font-size: 14px;
+	flex: 1 1 auto;
+	box-sizing: border-box;
+	text-align: center;
+}
+
+.sscp-redeem-tool .sscp-voucher-select {
+	width: 100%;
+	margin-bottom: 10px;
+}
+
+.sscp-redeem-tool .sscp-account-max {
+	flex: 0 0 auto;
+	background: none;
+	border: 0;
+	color: var( --sscp-primary );
+	cursor: pointer;
+	padding: 0 4px;
+	font-size: 13px;
+	text-decoration: underline;
+}
+
+/* Slider + "Credit applied" preview in the account column (mirrors the compact totals widget) */
+.sscp-redeem-tool .sscp-account-slider {
+	flex: 1 1 auto;
+	min-width: 0;
+	accent-color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-redeem-account .sscp-account-amount {
+	flex: 0 0 110px;
+	min-width: 0;
+	text-align: center;
+}
+
+/* "Credit applied" box and Apply button share one row; the box takes the space */
+.sscp-redeem-tool .sscp-redeem-account .sscp-redeem-actions {
+	display: flex;
+	align-items: stretch;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.sscp-redeem-tool .sscp-discount-box {
+	background: #ecfdf5;
+	border: 1px solid #a7f3d0;
+	color: #065f46;
+	border-radius: 8px;
+	padding: 8px 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	text-align: center;
+	flex: 1 1 200px;
+	min-width: 0;
+}
+
+.sscp-redeem-tool .sscp-redeem-value-label {
+	font-weight: 600;
+	font-size: 14px;
+}
+
+.sscp-redeem-tool .sscp-redeem-value {
+	font-weight: 700;
+}
+
+/* Names the tax inside the amount being applied, when the store displays prices
+   excluding tax, so the smaller figure on the totals row is never a surprise.
+   Sits inline after the amount: "$120.00 (incl. $20.00 tax)". */
+.sscp-redeem-tool .sscp-discount-box {
+	flex-wrap: wrap;
+}
+
+.sscp-credit-tax-note {
+	font-size: 12px;
+	font-weight: 400;
+	opacity: 0.85;
+	white-space: nowrap;
+}
+
+.sscp-credit-tax-note[hidden] {
+	display: none;
+}
+
+/* Tax note appended to the store credit row inside WooCommerce's own totals
+   table, so it is deliberately not scoped to the plugin's markup. */
+.sscp-fee-tax-note {
+	margin-left: 0.35em;
+	font-weight: 400;
+	opacity: 0.75;
+	white-space: nowrap;
+}
+
+/* The amount box and its actions stack full width, so the figure reads as a
+   statement with the action beneath it rather than competing for the same row. */
+.sscp-redeem-tool .sscp-redeem-account .sscp-redeem-actions {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.sscp-redeem-tool .sscp-redeem-account .sscp-discount-box {
+	flex: 1 1 100%;
+	width: 100%;
+}
+
+.sscp-redeem-tool .sscp-redeem-account .sscp-redeem-buttons {
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+}
+
+.sscp-redeem-tool .sscp-redeem-account .sscp-redeem-buttons .button {
+	display: block;
+	width: 100%;
+	/* The primary button carries padding and a 2px border, so without this the
+	   full-width buttons would overflow the column on themes that do not set a
+	   global border-box. */
+	box-sizing: border-box;
+	text-align: center;
+}
+
+/* Applied state only: the column reads as "this is on your order" rather than as
+   a prompt to apply it. */
+.sscp-redeem-tool .sscp-redeem-account.is-applied .sscp-discount-box {
+	border-color: #34d399;
+	box-shadow: inset 0 0 0 1px #34d399;
+}
+
+.sscp-redeem-tool .sscp-redeem-account.is-applied .sscp-redeem-value-label::before {
+	content: "\2713";
+	margin-right: 4px;
+	font-weight: 700;
+}
+
+.sscp-redeem-tool .sscp-redeem-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.sscp-redeem-tool .button.sscp-btn-secondary,
+.sscp-redeem-tool .sscp-btn-secondary {
+	background: transparent;
+	/* Matches the primary button's 2px border so the two line up when stacked. */
+	border: 2px solid currentColor;
+	padding: 10px 20px;
+	border-radius: 25px;
+	opacity: 0.85;
+}
+
+.sscp-redeem-tool .button.sscp-btn-secondary:hover,
+.sscp-redeem-tool .sscp-btn-secondary:hover {
+	opacity: 1;
+}
+
+/* Primary action buttons */
+.sscp-redeem-tool .button.sscp-btn-primary,
+.sscp-redeem-tool .sscp-btn-primary {
+	display: inline-block;
+	background: var( --sscp-primary );
+	color: #fff;
+	border: 2px solid var( --sscp-primary );
+	padding: 10px 20px;
+	border-radius: 25px;
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1.2;
+	transition: all .25s ease;
+}
+
+.sscp-redeem-tool .button.sscp-btn-primary:hover,
+.sscp-redeem-tool .sscp-btn-primary:hover {
+	filter: brightness( .94 );
+	transform: translateY( -1px );
+	box-shadow: 0 4px 12px var( --sscp-glow-strong );
+}
+
+.sscp-redeem-tool .sscp-apply-account,
+.sscp-redeem-tool .sscp-apply-voucher {
+	width: 100%;
+	margin-top: 4px;
+}
+
+/* Claim-code secondary button */
+.sscp-redeem-tool .sscp-claim-code.button {
+	flex: 0 0 auto;
+	background: #fff;
+	color: var( --sscp-primary );
+	border: 2px solid var( --sscp-primary );
+	padding: 9px 18px;
+	border-radius: 25px;
+	font-weight: 600;
+	font-size: 14px;
+	cursor: pointer;
+	transition: all .25s ease;
+}
+
+.sscp-redeem-tool .sscp-claim-code.button:hover {
+	background: var( --sscp-tint );
+}
+
+.sscp-redeem-tool .button[disabled] {
+	opacity: .6;
+	cursor: default;
+	transform: none;
+	box-shadow: none;
+}
+
+/* Voucher cards (mirrors the My Account "Your Credit Vouchers" layout) */
+.sscp-redeem-tool .sscp-voucher-grid {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 200px, 1fr ) );
+	gap: 16px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box {
+	display: flex;
+	flex-direction: column;
+	background: #fff;
+	border: 1px solid #ececf1;
+	border-radius: 14px;
+	padding: 14px;
+	box-shadow: 0 6px 18px rgba( 17, 24, 39, .06 );
+	transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sscp-redeem-tool .sscp-voucher-box:hover {
+	transform: translateY( -2px );
+	box-shadow: 0 10px 26px rgba( 17, 24, 39, .1 );
+}
+
+.sscp-redeem-tool .sscp-voucher-card {
+	margin-bottom: 12px;
+}
+
+.sscp-redeem-tool .sscp-voucher-card-canvas {
+	width: 100%;
+	border-radius: 12px;
+	overflow: hidden;
+	background: var( --sscp-tint );
+	line-height: 0;
+}
+
+.sscp-redeem-tool .sscp-voucher-card-canvas svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.sscp-redeem-tool .sscp-voucher-box-body {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	font-size: 13px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box-label {
+	color: #6b7280;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	font-size: 11px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box-amount {
+	font-weight: 800;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-voucher-box code.sscp-voucher-code {
+	background: var( --sscp-tint );
+	border: 1px dashed var( --sscp-primary );
+	color: #9a3412;
+	padding: 3px 8px;
+	border-radius: 4px;
+	font-weight: 700;
+	font-size: 12px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box .sscp-voucher-actions {
+	margin-top: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.sscp-redeem-tool .sscp-voucher-box .sscp-redeem-amount-row {
+	margin-bottom: 0;
+}
+
+.sscp-redeem-tool .sscp-voucher-action {
+	width: 100%;
+	margin: 0;
+	background: var( --sscp-primary );
+	color: #fff;
+	border: 2px solid var( --sscp-primary );
+	padding: 9px 16px;
+	border-radius: 25px;
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1.2;
+	text-align: center;
+	transition: all .25s ease;
+}
+
+.sscp-redeem-tool .sscp-voucher-action:hover {
+	filter: brightness( .94 );
+	transform: translateY( -1px );
+	box-shadow: 0 4px 12px var( --sscp-glow-strong );
+}
+
+.sscp-redeem-tool .sscp-voucher-action[disabled] {
+	opacity: .6;
+	cursor: default;
+	transform: none;
+	box-shadow: none;
+}
+
+/* Applied voucher state (shown in place of the apply button) */
+.sscp-redeem-tool .sscp-voucher-applied {
+	display: block;
+	width: 100%;
+	text-align: center;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1.2;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-voucher-remove-link {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	background: none;
+	border: 0;
+	color: inherit;
+	font: inherit;
+	font-size: 13px;
+	text-align: center;
+	text-decoration: underline;
+	cursor: pointer;
+	opacity: .8;
+}
+
+.sscp-redeem-tool .sscp-voucher-remove-link:hover {
+	opacity: 1;
+}
+
+.sscp-redeem-tool .sscp-voucher-remove-link[disabled] {
+	opacity: .6;
+	cursor: default;
+}
+
+/* Applied banner */
+.sscp-redeem-applied {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	background: #ecfdf5;
+	border: 1px solid #a7f3d0;
+	border-radius: 8px;
+	padding: 12px 14px;
+	margin: 0 20px 16px;
+}
+
+.sscp-redeem-applied .sscp-applied-amount {
+	font-weight: 700;
+	color: #065f46;
+}
+
+.sscp-redeem-applied .sscp-remove-redeem.button {
+	background: transparent;
+	border: 0;
+	color: #065f46;
+	text-decoration: underline;
+	padding: 0 4px;
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 13px;
+}
+
+/* ---------- Cashback "you'll earn" preview ---------- */
+.sscp-cashback-preview {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 0px;
+	border-radius: 0px;
+	color: #333;
+	font-size: 15px;
+	line-height: 1.45;
+	animation: sscp-cashback-in .35s ease both;
+}
+.wp-block-woocommerce-cart .sscp-cashback-preview {
+	margin-bottom: 20px !important;
+}
+.woocommerce-checkout .wc-block-components-sidebar-layout .sscp-cashback-preview {
+	padding: 12px 14px;
+}
+
+.sscp-cashback-preview-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 25px;
+	height: 25px;
+	flex: 0 0 auto;
+	border-radius: 50%;
+	background: var( --sscp-gradient );
+	color: #fff;
+}
+
+.sscp-cashback-preview-icon .sscp-icon {
+	width: 19px;
+	height: 19px;
+}
+
+.sscp-cashback-preview-text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.sscp-cashback-preview-amount {
+	color: var( --sscp-primary );
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.sscp-cashback-preview-amount .woocommerce-Price-amount {
+	color: inherit;
+	font-weight: inherit;
+}
+
+/* The "spend more to qualify" nudge is a touch quieter than the earn message. */
+.sscp-cashback-preview--hint {
+	background: color-mix( in srgb, var( --sscp-primary ) 5%, #fff );
+}
+
+/* Inside the redemption tool header: render as a plain, compact line - no box,
+   no shadow - just the small icon and the text, sitting directly under the
+   description (spacing comes from the title-section's column gap). */
+.sscp-redeem-tool .sscp-cashback-preview--redeem {
+	margin: 0;
+	padding: 0;
+	gap: 8px;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	animation: none;
+	font-size: 13px;
+}
+
+.sscp-redeem-tool .sscp-cashback-preview--redeem .sscp-cashback-preview-icon {
+	width: 18px;
+	height: 18px;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var( --sscp-primary );
+}
+
+.sscp-redeem-tool .sscp-cashback-preview--redeem .sscp-cashback-preview-icon .sscp-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-cashback-preview {
+	color: #e7ebf2;
+}
+
+/* Inside the cart/checkout totals: sit full width with a little breathing room. */
+.sscp-cashback-preview-row td {
+	padding: 10px 0 4px !important;
+	border: 0 !important;
+	background: transparent !important;
+}
+
+.sscp-cashback-preview--cart,
+.sscp-cashback-preview--checkout,
+.sscp-cashback-preview--injected {
+	margin: 8px 0 2px;
+}
+
+/* Beneath the order-details table on the thank-you / view-order pages. */
+.sscp-cashback-preview--order-details {
+	margin: 20px 0 0;
+}
+
+@keyframes sscp-cashback-in {
+	from {
+		opacity: 0;
+		transform: translateY( 5px );
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* "Remove" link appended to the store-credit fee row in the cart/checkout totals */
+.sscp-fee-remove-sep {
+	color: inherit;
+	opacity: 0.6;
+}
+
+.sscp-fee-remove-link,
+.sscp-fee-remove-link.sscp-remove-redeem {
+	display: inline;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+	opacity: 0.85;
+}
+
+.sscp-fee-remove-link:hover {
+	opacity: 1;
+}
+
+/* Remaining balance shown next to an applied voucher coupon in the totals */
+.sscp-voucher-balance {
+	opacity: 0.7;
+	font-size: 0.9em;
+	white-space: nowrap;
+}
+
+/* Feedback */
+.sscp-redeem-feedback {
+	font-size: 13px;
+	color: #1a7f37;
+	padding: 4px 20px 16px;
+}
+
+.sscp-redeem-feedback:empty {
+	padding: 0;
+}
+
+.sscp-redeem-feedback.sscp-error {
+	color: #b91c1c;
+}
+
+/* ---------- Dark style ---------- */
+.sscp-redeem-tool.sscp-style-dark {
+	background: #1f2430;
+	border-color: #2c3340;
+	color: #e7e9ee;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-title,
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-label {
+	color: #f3f4f6;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-desc,
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-pill-label {
+	color: #aeb4c2;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-header,
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-dropdown,
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-tabs {
+	border-color: #2c3340;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-tabs {
+	background: #262c38;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-tab {
+	color: #aeb4c2;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-tab:hover {
+	background: #2c3340;
+	color: #e7e9ee;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-tab.active {
+	background: #1f2430;
+	color: #fff;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-balance-pill {
+	background: #2a3140;
+	border-color: #3a4150;
+}
+
+.sscp-redeem-tool.sscp-style-dark input,
+.sscp-redeem-tool.sscp-style-dark select {
+	background: #2a3140;
+	border-color: #3a4150;
+	color: #e7e9ee;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-claim-code.button {
+	background: transparent;
+	color: #e7e9ee;
+}
+
+/* Re-derive the tint accents against the dark surface so the account-credit
+   balance circle, voucher code chip and card canvas don't render as light
+   patches on the dark tool. */
+.sscp-redeem-tool.sscp-style-dark {
+	--sscp-tint: color-mix( in srgb, var( --sscp-primary ) 22%, #1f2430 );
+	--sscp-tint-border: color-mix( in srgb, var( --sscp-primary ) 45%, #2c3340 );
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-redeem-balance-circle {
+	color: #f3f4f6;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-discount-box {
+	background: #0f2e23;
+	border-color: #14532d;
+	color: #a7f3d0;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-voucher-box {
+	background: #262c38;
+	border-color: #3a4150;
+	box-shadow: 0 6px 18px rgba( 0, 0, 0, .35 );
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-voucher-box:hover {
+	box-shadow: 0 10px 26px rgba( 0, 0, 0, .45 );
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-voucher-box-label {
+	color: #aeb4c2;
+}
+
+.sscp-redeem-tool.sscp-style-dark .sscp-voucher-box code.sscp-voucher-code {
+	color: #f3f4f6;
+}
+
+/* ---------- Compact theme ---------- */
+.sscp-redeem-tool.sscp-theme-compact .sscp-redeem-header {
+	padding: 12px 16px;
+}
+
+.sscp-redeem-tool.sscp-theme-compact .sscp-redeem-title {
+	font-size: 17px;
+}
+
+.sscp-redeem-tool.sscp-theme-compact .sscp-redeem-body {
+	padding: 0 16px;
+}
+
+.sscp-redeem-tool.sscp-theme-compact .sscp-redeem-tab-content {
+	padding: 14px 0;
+}
+
+.sscp-redeem-tool.sscp-theme-compact .sscp-redeem-toggle-btn {
+	padding: 9px 16px;
+	font-size: 13px;
+}
+
+/* ---------- Very compact theme ---------- */
+.sscp-redeem-tool.sscp-theme-very-compact {
+	margin: 8px 0 20px;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba( 0, 0, 0, .06 );
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-header {
+	gap: 10px;
+	padding: 8px 12px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-title-section {
+	gap: 3px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-title {
+	gap: 6px;
+	font-size: 14px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-icon.dashicons {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-desc {
+	font-size: 11px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-summary {
+	gap: 10px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-balance-pill {
+	gap: 5px;
+	padding: 7px 12px;
+	border-radius: 16px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-pill-amount {
+	font-size: 14px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-pill-label {
+	font-size: 11px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-toggle-btn {
+	padding: 7px 12px;
+	border-radius: 16px;
+	font-size: 12px;
+	letter-spacing: .3px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-tab {
+	padding: 9px 12px;
+	font-size: 12px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-body {
+	padding: 0 12px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-tab-content {
+	padding: 10px 0;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-columns {
+	gap: 14px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-section-head {
+	margin-bottom: 6px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-redeem-balance-circle {
+	font-size: 12px;
+	padding: 6px 12px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact input[type="number"],
+.sscp-redeem-tool.sscp-theme-very-compact input[type="text"],
+.sscp-redeem-tool.sscp-theme-very-compact select {
+	padding: 6px 10px;
+	font-size: 13px;
+	border-radius: 6px;
+}
+
+.sscp-redeem-tool.sscp-theme-very-compact .button.sscp-btn-primary,
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-btn-primary,
+.sscp-redeem-tool.sscp-theme-very-compact .sscp-claim-code.button {
+	padding: 7px 14px;
+	font-size: 12px;
+}
+
+/* ---------- Responsive ---------- */
+@media ( max-width: 480px ) {
+	.sscp-redeem-tool .sscp-redeem-header {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.sscp-redeem-tool .sscp-redeem-summary {
+		margin-left: 0;
+		flex-wrap: wrap;
+	}
+
+	.sscp-redeem-tool .sscp-redeem-balance-pill {
+		justify-content: center;
+		flex: 1 1 auto;
+		box-sizing: border-box;
+	}
+
+	.sscp-redeem-tool .sscp-redeem-toggle-btn {
+		flex: 1 1 auto;
+	}
+}
+
+/* ---------- Compact widget (cart totals) ---------- */
+.sscp-redeem-compact--totals {
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	background: transparent;
+	margin-top: 8px;
+}
+
+.sscp-redeem-compact--totals .sscp-compact-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0;
+	padding: 0 15px;
+}
+
+.sscp-redeem-compact--totals .sscp-compact-left {
+	flex: 0 0 40%;
+	color: #111827;
+	font-weight: 600;
+	font-size: 14px;
+}
+
+body .button.sscp-compact-toggle-btn {
+	flex: 0 0 60%;
+	justify-content: flex-end;
+	text-align: right;
+	color: var( --sscp-primary ) !important;
+	background-color: transparent;
+	border: 0;
+	padding: 6px 0;
+	font-weight: 600;
+	font-size: 13px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+body .button.sscp-compact-toggle-btn:hover {
+	background-color: transparent;
+	filter: brightness( .92 );
+}
+
+.sscp-compact-toggle-btn .sscp-caret {
+	width: 0;
+	height: 0;
+	border-left: 5px solid transparent;
+	border-right: 5px solid transparent;
+	border-top: 6px solid var( --sscp-primary );
+	margin-top: 2px;
+	transition: transform .2s ease;
+}
+
+.sscp-compact-toggle-btn.is-open .sscp-caret {
+	transform: rotate( 180deg );
+}
+
+.sscp-redeem-compact--totals .sscp-redeem-panel {
+	margin-top: 10px;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 12px;
+	align-items: center;
+}
+
+.sscp-redeem-compact--totals .sscp-panel-row {
+	display: contents;
+}
+
+.sscp-redeem-compact--totals .sscp-compact-slider {
+	width: 100%;
+	grid-column: 1;
+	accent-color: var( --sscp-primary );
+}
+
+.sscp-redeem-compact--totals .sscp-panel-right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	grid-column: 2;
+	justify-self: stretch;
+	width: 100%;
+}
+
+.sscp-redeem-compact--totals .sscp-compact-input {
+	width: 100%;
+	min-width: 0;
+	padding: 6px 8px !important;
+	border: 1px solid #d1d5db;
+	border-radius: 6px;
+	font-size: 14px;
+	text-align: center;
+}
+
+.sscp-redeem-compact--totals .sscp-redeem-actions {
+	display: contents;
+}
+
+.sscp-redeem-compact--totals .sscp-discount-box {
+	background: #ecfdf5;
+	border: 1px solid #a7f3d0;
+	color: #065f46;
+	border-radius: 8px;
+	padding: 8px 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	text-align: center;
+	grid-column: 1;
+}
+
+.sscp-redeem-compact--totals .sscp-redeem-value-label {
+	font-weight: 600;
+	font-size: 14px;
+}
+
+.sscp-redeem-compact--totals .sscp-redeem-value {
+	font-weight: 700;
+}
+
+.sscp-redeem-compact--totals .sscp-redeem-buttons {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	grid-column: 2;
+	justify-self: stretch;
+	width: 100%;
+}
+
+body .button.sscp-compact-apply-btn {
+	padding: 8px 12px;
+	border-radius: 6px;
+	font-size: 13px;
+	width: 100%;
+	text-align: center;
+	background: var( --sscp-primary );
+	border: 2px solid var( --sscp-primary );
+	color: #fff;
+}
+
+body .button.sscp-compact-apply-btn:hover {
+	filter: brightness( .94 );
+}
+
+body .button.sscp-compact-apply-btn[disabled] {
+	opacity: .6;
+	cursor: default;
+}
+
+@media ( max-width: 480px ) {
+	.sscp-redeem-compact--totals .sscp-redeem-panel {
+		grid-template-columns: 1fr;
+	}
+
+	.sscp-redeem-compact--totals .sscp-panel-right,
+	.sscp-redeem-compact--totals .sscp-discount-box,
+	.sscp-redeem-compact--totals .sscp-redeem-buttons {
+		grid-column: 1;
+		justify-self: stretch;
+	}
+
+	.sscp-redeem-compact--totals .sscp-panel-right {
+		justify-content: flex-start;
+		flex-wrap: wrap;
+	}
+
+	.sscp-redeem-compact--totals .sscp-compact-input,
+	.sscp-redeem-compact--totals .sscp-compact-apply-btn {
+		width: 100%;
+		min-width: 0;
+	}
+}
+
+/* =========================================================================
+ * My Account - Store Credit dashboard
+ * ====================================================================== */
+.sscp-account-dashboard {
+	margin-bottom: 10px;
+
+	/* Re-derive the composed accents from the dashboard's own --sscp-primary/secondary
+	 * (set inline from the My Account appearance settings). Without re-declaring them
+	 * here, the gradient/tint/glow vars stay resolved against the :root colors. */
+	--sscp-gradient: linear-gradient( 135deg, var( --sscp-primary ) 0%, var( --sscp-secondary ) 100% );
+	--sscp-glow: color-mix( in srgb, var( --sscp-primary ) 15%, transparent );
+	--sscp-glow-strong: color-mix( in srgb, var( --sscp-primary ) 18%, transparent );
+	--sscp-tint: color-mix( in srgb, var( --sscp-primary ) 8%, #fff );
+	--sscp-tint-border: color-mix( in srgb, var( --sscp-primary ) 35%, #fff );
+	--sscp-icon-bg: linear-gradient( 135deg, color-mix( in srgb, var( --sscp-primary ) 14%, transparent ) 0%, color-mix( in srgb, var( --sscp-secondary ) 14%, transparent ) 100% );
+}
+
+/* ---------- Gradient overview header ---------- */
+.sscp-account-dashboard .sscp-account-overview {
+	background: var( --sscp-gradient );
+	color: #fff;
+	padding: 30px;
+	border-radius: 12px;
+	margin-bottom: 30px;
+	box-shadow: 0 8px 32px rgba( 0, 0, 0, .12 );
+}
+
+.sscp-account-dashboard .sscp-account-overview h2 {
+	margin: 0 0 8px;
+	font-size: 30px;
+	font-weight: 700;
+	color: #fff;
+	line-height: 1.2;
+}
+
+.sscp-account-dashboard .sscp-account-subtitle {
+	margin: 0;
+	opacity: .9;
+	color: #fff;
+}
+
+.sscp-account-dashboard .sscp-account-stats {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 180px, 1fr ) );
+	gap: 18px;
+	margin-top: 22px;
+}
+
+.sscp-account-dashboard .sscp-account-stat {
+	background: rgba( 255, 255, 255, .15 );
+	border: 1px solid rgba( 255, 255, 255, .2 );
+	border-radius: 10px;
+	padding: 20px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	backdrop-filter: blur( 10px );
+}
+
+.sscp-account-dashboard .sscp-account-stat-number {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.1;
+	margin-bottom: 8px;
+	display: block;
+	color: #fff;
+}
+
+.sscp-account-dashboard .sscp-account-stat-number .woocommerce-Price-amount,
+.sscp-account-dashboard .sscp-account-stat-number bdi {
+	color: #fff;
+}
+
+.sscp-account-dashboard .sscp-account-stat-label {
+	font-size: 13px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: .5px;
+	opacity: .92;
+}
+
+.sscp-account-dashboard .sscp-account-stat-sublabel {
+	font-size: 12px;
+	opacity: .72;
+	margin-top: 4px;
+}
+
+/* ---------- Section cards ---------- */
+.sscp-account-dashboard .sscp-account-section {
+	background: #fff;
+	border: 1px solid #e9ecef;
+	border-radius: 10px;
+	padding: 25px;
+	margin-bottom: 25px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, .05 );
+}
+
+.sscp-account-dashboard .sscp-account-section h3 {
+	margin: 0 0 18px;
+	color: #2c3e50;
+	font-size: 20px;
+	font-weight: 600;
+	border-bottom: 2px solid #f8f9fa;
+	padding-bottom: 10px;
+}
+
+.sscp-account-dashboard .sscp-table-scroll {
+	overflow-x: auto;
+}
+
+/* ---------- Voucher grid (boxed layout) ---------- */
+.sscp-account-dashboard .sscp-voucher-grid {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 250px, 1fr ) );
+	gap: 18px;
+}
+
+@media ( max-width: 900px ) {
+	.sscp-account-dashboard .sscp-voucher-grid {
+		grid-template-columns: repeat( auto-fit, minmax( 140px, 1fr ) );
+	}
+}
+
+@media ( max-width: 600px ) {
+	.sscp-account-dashboard .sscp-voucher-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.sscp-account-dashboard .sscp-voucher-box {
+	display: flex;
+	flex-direction: column;
+	background: #fff;
+	border: 1px solid #ececf1;
+	border-radius: 14px;
+	padding: 14px;
+	box-shadow: 0 6px 18px rgba( 17, 24, 39, .06 );
+	transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sscp-account-dashboard .sscp-voucher-box:hover {
+	transform: translateY( -2px );
+	box-shadow: 0 10px 26px rgba( 17, 24, 39, .1 );
+}
+
+.sscp-account-dashboard .sscp-voucher-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.sscp-account-dashboard .sscp-voucher-card-canvas {
+	width: 100%;
+	aspect-ratio: 480 / 300;
+	border-radius: 12px;
+	overflow: hidden;
+	background: var( --sscp-tint );
+	line-height: 0;
+}
+
+.sscp-account-dashboard .sscp-voucher-card-canvas svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.sscp-account-dashboard .sscp-voucher-card-download {
+	align-self: center;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	background: transparent;
+	border: 1px solid #d4d4dd;
+	color: #4b5563;
+	padding: 5px 12px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all .15s ease;
+}
+
+.sscp-account-dashboard .sscp-voucher-card-download:hover {
+	border-color: var( --sscp-primary );
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-voucher-card-download span {
+	font-size: 13px;
+	line-height: 1;
+}
+
+.sscp-account-dashboard .sscp-voucher-box-body {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.sscp-account-dashboard .sscp-voucher-box-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	font-size: 13px;
+}
+
+.sscp-account-dashboard .sscp-voucher-box-label {
+	color: #6b7280;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	font-size: 11px;
+}
+
+.sscp-account-dashboard .sscp-voucher-box-amount {
+	font-weight: 800;
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-voucher-box code.sscp-voucher-code {
+	background: var( --sscp-tint );
+	border: 1px dashed var( --sscp-primary );
+	color: #9a3412;
+	padding: 3px 8px;
+	border-radius: 4px;
+	font-weight: 700;
+	font-size: 12px;
+}
+
+.sscp-account-dashboard .sscp-voucher-box .sscp-voucher-actions {
+	margin-top: auto;
+}
+
+.sscp-account-dashboard .sscp-voucher-table code.sscp-voucher-code {
+	background: var( --sscp-tint );
+	border: 1px dashed var( --sscp-primary );
+	color: #9a3412;
+	padding: 3px 8px;
+	border-radius: 4px;
+	font-weight: 700;
+}
+
+.sscp-account-dashboard .sscp-voucher-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.sscp-account-dashboard .sscp-voucher-actions-primary {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 0, 1fr ) );
+	gap: 8px;
+}
+
+.sscp-account-dashboard .sscp-voucher-action {
+	background: var( --sscp-gradient );
+	color: #fff;
+	border: 0;
+	padding: 8px 14px;
+	border-radius: 7px;
+	cursor: pointer;
+	font-weight: 700;
+	font-size: 13px;
+	line-height: 1.2;
+	width: 100%;
+	text-align: center;
+}
+
+.sscp-account-dashboard .sscp-voucher-action:hover {
+	opacity: .92;
+}
+
+.sscp-account-dashboard .sscp-voucher-action:disabled {
+	opacity: .6;
+	cursor: default;
+}
+
+.sscp-account-dashboard .sscp-voucher-action--alt {
+	background: transparent;
+	color: var( --sscp-primary );
+	border: 1px solid var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-voucher-action--gift {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	background: transparent;
+	color: #6d28d9;
+	border: 1px solid #c4b5fd;
+}
+
+.sscp-account-dashboard .sscp-voucher-action--gift span {
+	font-size: 14px;
+	line-height: 1;
+}
+
+.sscp-account-dashboard .sscp-voucher-action--gift:hover {
+	background: #f5f3ff;
+	opacity: 1;
+}
+
+.sscp-account-dashboard .sscp-voucher-action-feedback {
+	font-size: 12px;
+	color: #6b7280;
+	min-height: 14px;
+}
+
+.sscp-account-dashboard .sscp-voucher-action-feedback:empty {
+	display: none;
+}
+
+.sscp-account-dashboard .sscp-voucher-action-feedback.is-success {
+	color: #15803d;
+}
+
+.sscp-account-dashboard .sscp-voucher-action-feedback.is-error {
+	color: #b91c1c;
+}
+
+/* ---------- Gift voucher modal ---------- */
+body.sscp-voucher-gift-open {
+	overflow: hidden;
+}
+
+.sscp-voucher-gift-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+}
+
+.sscp-voucher-gift-modal[hidden] {
+	display: none;
+}
+
+.sscp-voucher-gift-modal-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba( 17, 24, 39, .55 );
+}
+
+.sscp-voucher-gift-modal-dialog {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+	max-width: 440px;
+	max-height: calc( 100vh - 40px );
+	overflow-y: auto;
+	background: #fff;
+	border-radius: 16px;
+	padding: 26px 24px 24px;
+	box-shadow: 0 24px 60px rgba( 17, 24, 39, .3 );
+}
+
+.sscp-voucher-gift-modal-dialog h3 {
+	margin: 0 0 6px;
+	font-size: 19px;
+}
+
+.sscp-voucher-gift-modal-dialog .sscp-gift-card-desc {
+	margin: 0 0 16px;
+	font-size: 13px;
+	color: #6b7280;
+}
+
+.sscp-voucher-gift-modal-close {
+	position: absolute;
+	top: 12px;
+	right: 14px;
+	width: 30px;
+	height: 30px;
+	border: 0;
+	background: transparent;
+	color: #6b7280;
+	font-size: 24px;
+	line-height: 1;
+	cursor: pointer;
+	border-radius: 50%;
+}
+
+.sscp-voucher-gift-modal-close:hover {
+	background: #f3f4f6;
+	color: #111827;
+}
+
+/* ---------- History timeline ---------- */
+.sscp-account-dashboard .sscp-timeline {
+	display: flex;
+	flex-direction: column;
+}
+
+.sscp-account-dashboard .sscp-tl-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 7px 0;
+}
+
+.sscp-account-dashboard .sscp-tl-dot {
+	flex: 0 0 36px;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 16px;
+	box-shadow: 0 0 0 3px #fff;
+	background: #f3f4f6;
+	color: #4b5563;
+}
+
+.sscp-account-dashboard .sscp-tl-icon {
+	line-height: 1;
+	display: inline-flex;
+}
+
+.sscp-account-dashboard .sscp-tl-green  { background: #d1fae5; color: #047857; }
+.sscp-account-dashboard .sscp-tl-purple { background: #ede9fe; color: #6d28d9; }
+.sscp-account-dashboard .sscp-tl-red    { background: #fee2e2; color: #b91c1c; }
+.sscp-account-dashboard .sscp-tl-blue   { background: #dbeafe; color: #1d4ed8; }
+.sscp-account-dashboard .sscp-tl-amber  { background: #fef3c7; color: #b45309; }
+.sscp-account-dashboard .sscp-tl-indigo { background: #e0e7ff; color: #4338ca; }
+.sscp-account-dashboard .sscp-tl-gray   { background: #f3f4f6; color: #4b5563; }
+
+.sscp-account-dashboard .sscp-tl-card {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	background: #fff;
+	border: 1px solid #f0f0f0;
+	border-radius: 10px;
+	padding: 10px 14px;
+	box-shadow: 0 1px 3px rgba( 0, 0, 0, .05 );
+	min-width: 0;
+}
+
+.sscp-account-dashboard .sscp-tl-card-left {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.sscp-account-dashboard .sscp-tl-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: #111827;
+	line-height: 1.3;
+	word-break: break-word;
+}
+
+.sscp-account-dashboard .sscp-tl-time {
+	font-size: 11px;
+	color: #9ca3af;
+}
+
+.sscp-account-dashboard .sscp-tl-badge {
+	flex: 0 0 auto;
+	display: inline-block;
+	font-size: 12px;
+	font-weight: 700;
+	padding: 4px 10px;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+.sscp-account-dashboard .sscp-tl-badge--add {
+	background: #d1fae5;
+	color: #065f46;
+}
+
+.sscp-account-dashboard .sscp-tl-badge--remove {
+	background: #fee2e2;
+	color: #991b1b;
+}
+
+.sscp-account-dashboard .sscp-tl-badge--pending {
+	background: #fef3c7;
+	color: #92400e;
+}
+
+.sscp-account-dashboard .sscp-tl-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 40px 20px;
+	text-align: center;
+}
+
+.sscp-account-dashboard .sscp-tl-empty-icon {
+	font-size: 36px;
+	line-height: 1;
+	color: #9ca3af;
+}
+
+.sscp-account-dashboard .sscp-tl-empty-text {
+	font-size: 13px;
+	color: #6b7280;
+}
+
+@media ( max-width: 480px ) {
+	.sscp-account-dashboard .sscp-tl-card {
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.sscp-account-dashboard .sscp-tl-badge {
+		align-self: flex-end;
+	}
+}
+
+/* =========================================================================
+ * Credit top-up form ([sscp_credit_topup])
+ * ====================================================================== */
+.sscp-topup-form {
+	max-width: 420px;
+	background: #fff;
+	border: 1px solid #e9ecef;
+	border-radius: 12px;
+	padding: 24px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, .05 );
+}
+
+.sscp-topup-form .sscp-topup-field {
+	margin-bottom: 18px;
+}
+
+.sscp-topup-form label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 8px;
+	color: #2c3e50;
+}
+
+.sscp-topup-amount-wrap {
+	display: flex;
+	align-items: center;
+	border: 1px solid #d2d4d7;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.sscp-topup-amount-wrap:focus-within {
+	border-color: var( --sscp-primary );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+}
+
+.sscp-topup-symbol {
+	padding: 0 12px;
+	font-weight: 700;
+	color: #6b7280;
+	background: #f8f9fa;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+}
+
+.sscp-topup-amount-wrap input[type="number"] {
+	flex: 1;
+	border: 0;
+	padding: 11px 12px;
+	font-size: 16px;
+	outline: none;
+	width: 100%;
+	background: transparent;
+}
+
+.sscp-topup-hint {
+	display: block;
+	margin-top: 6px;
+	font-size: 12px;
+	color: #6b7280;
+}
+
+/* Bulk purchase discount promo message (PRO) */
+.sscp-topup-discount {
+	margin: 0 0 18px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: var( --sscp-tint );
+	border: 1px solid var( --sscp-tint-border );
+	font-size: 14px;
+	line-height: 1.45;
+	color: #2c3e50;
+}
+
+.sscp-topup-discount.is-active {
+	background: #ecfdf3;
+	border-color: #abefc6;
+	color: #067647;
+}
+
+.sscp-topup-discount-heading {
+	display: block;
+	font-weight: 700;
+	margin-bottom: 2px;
+}
+
+.sscp-topup-discount-msg {
+	display: block;
+}
+
+.sscp-topup-delivery-label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 8px;
+	color: #2c3e50;
+}
+
+.sscp-topup-radio {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 400;
+	margin-bottom: 8px;
+	padding: 10px 12px;
+	border: 1px solid #e9ecef;
+	border-radius: 8px;
+	cursor: pointer;
+	transition: border-color .15s ease, background .15s ease;
+}
+
+.sscp-topup-radio:hover {
+	border-color: var( --sscp-primary );
+	background: var( --sscp-tint );
+}
+
+.sscp-topup-radio input {
+	margin: 0;
+}
+
+.sscp-topup-submit.button,
+.sscp-topup-submit {
+	background: var( --sscp-gradient );
+	color: #fff;
+	border: 0;
+	padding: 12px 22px;
+	border-radius: 8px;
+	cursor: pointer;
+	font-weight: 700;
+	font-size: 15px;
+	width: 100%;
+}
+
+.sscp-topup-submit:hover {
+	opacity: .92;
+}
+
+.sscp-topup--guest {
+	max-width: 420px;
+	background: var( --sscp-tint );
+	border: 1px solid var( --sscp-tint-border );
+	border-radius: 10px;
+	padding: 16px 18px;
+}
+
+.sscp-topup--guest a {
+	color: var( --sscp-secondary );
+	font-weight: 600;
+}
+
+/* Full-width top-up layout inside the My Account "Buy Credit" tab. */
+.sscp-account-panel[data-panel="buy"] .sscp-topup-form {
+	max-width: none;
+	padding: 28px;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-form .sscp-topup-field {
+	margin-bottom: 22px;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-amount-wrap input[type="number"] {
+	padding: 16px;
+	font-size: 22px;
+	font-weight: 700;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-symbol {
+	padding: 0 18px;
+	font-size: 20px;
+}
+
+/* Delivery options sit in a responsive row of selectable cards. */
+.sscp-account-panel[data-panel="buy"] .sscp-topup-delivery .sscp-topup-radio {
+	margin-bottom: 0;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-radio-group {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 200px, 1fr ) );
+	gap: 12px;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-radio:has( input:checked ) {
+	border-color: var( --sscp-primary );
+	background: var( --sscp-tint );
+	box-shadow: 0 0 0 2px var( --sscp-glow-strong );
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-submit {
+	padding: 16px 22px;
+	font-size: 16px;
+}
+
+@media ( min-width: 720px ) {
+	.sscp-account-panel[data-panel="buy"] .sscp-topup-submit {
+		width: auto;
+		min-width: 260px;
+	}
+}
+
+/* =========================================================================
+ * Fixed voucher purchase amounts (selectable cards)
+ * ====================================================================== */
+
+/* Switch between the custom-amount input and the fixed cards based on the
+ * selected delivery type. Only applies when both are present. */
+.sscp-topup-form.sscp-topup--has-fixed:has( input[name="sscp_topup_delivery"][value="account"]:checked ) .sscp-topup-fixed {
+	display: none;
+}
+
+.sscp-topup-form.sscp-topup--has-fixed:has( input[name="sscp_topup_delivery"][value="voucher"]:checked ) .sscp-topup-custom-amount {
+	display: none;
+}
+
+.sscp-topup-fixed-label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 10px;
+	color: #2c3e50;
+}
+
+.sscp-topup-fixed-grid {
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 150px, 1fr ) );
+	gap: 12px;
+}
+
+.sscp-topup-fixed-card {
+	position: relative;
+	display: block;
+	margin: 0;
+	cursor: pointer;
+}
+
+/* Hide the native radio; the whole card is the control. */
+.sscp-topup-fixed-card input[type="radio"] {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	pointer-events: none;
+}
+
+.sscp-topup-fixed-card-inner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	text-align: center;
+	min-height: 110px;
+	padding: 18px 14px;
+	border: 2px solid #e9ecef;
+	border-radius: 12px;
+	background: #fff;
+	transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.sscp-topup-fixed-card:hover .sscp-topup-fixed-card-inner {
+	border-color: var( --sscp-primary );
+	transform: translateY( -2px );
+}
+
+.sscp-topup-fixed-card input[type="radio"]:checked + .sscp-topup-fixed-card-inner {
+	border-color: var( --sscp-primary );
+	background: var( --sscp-tint );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+}
+
+.sscp-topup-fixed-card input[type="radio"]:focus-visible + .sscp-topup-fixed-card-inner {
+	box-shadow: 0 0 0 3px var( --sscp-glow-strong );
+}
+
+.sscp-topup-fixed-value {
+	font-size: 26px;
+	font-weight: 800;
+	line-height: 1.1;
+	color: #2c3e50;
+}
+
+.sscp-topup-fixed-value .woocommerce-Price-amount {
+	color: inherit;
+}
+
+.sscp-topup-fixed-caption {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: #9aa1a9;
+}
+
+.sscp-topup-fixed-price {
+	margin-top: 8px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #4b5563;
+}
+
+.sscp-topup-fixed-card.is-discounted .sscp-topup-fixed-price-now {
+	color: var( --sscp-secondary );
+	font-weight: 800;
+}
+
+.sscp-topup-fixed-price-was {
+	margin-left: 6px;
+	text-decoration: line-through;
+	color: #9aa1a9;
+	font-weight: 500;
+}
+
+.sscp-topup-fixed-price-was .woocommerce-Price-amount {
+	color: inherit;
+}
+
+.sscp-topup-fixed-badge {
+	position: absolute;
+	top: -9px;
+	right: -6px;
+	z-index: 1;
+	background: var( --sscp-gradient );
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+	padding: 5px 9px;
+	border-radius: 999px;
+	box-shadow: 0 2px 6px rgba( 0, 0, 0, .18 );
+}
+
+/* Roomier cards inside the full-width My Account "Buy Credit" tab. */
+.sscp-account-panel[data-panel="buy"] .sscp-topup-fixed-grid {
+	grid-template-columns: repeat( auto-fill, minmax( 170px, 1fr ) );
+	gap: 14px;
+}
+
+.sscp-account-panel[data-panel="buy"] .sscp-topup-fixed-value {
+	font-size: 30px;
+}
+
+/* =========================================================================
+ * My Account - tabs
+ * ====================================================================== */
+.sscp-account-dashboard .sscp-account-tabs {
+	margin: 0;
+}
+
+.sscp-account-dashboard .sscp-account-tabs-nav {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 0, 1fr ) );
+	gap: 8px;
+	border-bottom: 1px solid #e9ecef;
+	margin-bottom: 0;
+}
+
+.sscp-account-tab {
+	background: #f8f9fa;
+	border: 1px solid #e9ecef;
+	border-bottom: none;
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 8px 8px 0 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: #495057;
+	text-align: center;
+	width: 100%;
+	display: block;
+	cursor: pointer;
+	transition: background .15s ease, color .15s ease;
+}
+
+.sscp-account-tab:hover {
+	color: #2c3e50;
+}
+
+.sscp-account-tab.is-active {
+	background: #fff;
+	color: #2c3e50;
+	border-color: #e9ecef;
+	box-shadow: 0 -2px 6px rgba( 0, 0, 0, .04 );
+}
+
+/* History sub-tabs (Credit History / Expiring Credits). */
+.sscp-subtabs-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0 0 18px;
+	border-bottom: 1px solid #e9ecef;
+}
+
+.sscp-subtab {
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	margin: 0;
+	padding: 8px 6px;
+	font-size: 15px;
+	font-weight: 600;
+	color: #6b7280;
+	cursor: pointer;
+}
+
+.sscp-subtab:hover {
+	color: #2c3e50;
+}
+
+.sscp-subtab.is-active {
+	color: #2c3e50;
+	border-bottom-color: #2c3e50;
+}
+
+/* Expiring credits table. */
+.sscp-expiring-wrap {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+.sscp-expiring-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+
+.sscp-expiring-table th,
+.sscp-expiring-table td {
+	padding: 10px 12px;
+	text-align: left;
+	white-space: nowrap;
+	border-bottom: 1px solid #eef0f2;
+}
+
+.sscp-expiring-table thead th {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: #8a94a6;
+	border-bottom: 1px solid #e9ecef;
+}
+
+.sscp-expiring-table tbody tr:last-child td {
+	border-bottom: none;
+}
+
+.sscp-expiring-table .sscp-expiring-amount {
+	font-weight: 600;
+	color: #2c3e50;
+}
+
+.sscp-expiring-original {
+	display: block;
+	font-size: 12px;
+	font-weight: 400;
+	color: #8a94a6;
+}
+
+.sscp-expiring-table tfoot th,
+.sscp-expiring-table tfoot td {
+	border-top: 2px solid #e9ecef;
+	border-bottom: none;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+/* Mobile dropdown replacement (shown via media query). */
+.sscp-account-dashboard .sscp-account-tabs-mobile {
+	display: none;
+}
+
+.sscp-account-dashboard .sscp-account-tabs-select {
+	width: 100%;
+	padding: 10px 36px 10px 12px;
+	border: 1px solid #e1e5e9;
+	border-radius: 8px;
+	background-color: #fff;
+	font-weight: 600;
+	font-size: 16px;
+	min-height: 50px;
+	appearance: none;
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	background-image: url( "data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20fill%3D%22%236c757d%22%20d%3D%22M7%2010l5%205%205-5z%22%2F%3E%3C%2Fsvg%3E" );
+	background-repeat: no-repeat;
+	background-position: right 12px center;
+	background-size: 20px;
+	cursor: pointer;
+	text-align: center;
+	text-align-last: center;
+}
+
+/* Content area that connects to the tab buttons. */
+.sscp-account-dashboard .sscp-account-tabs-content {
+	border: 1px solid #e9ecef;
+	border-radius: 0 0 10px 10px;
+	background: #fff;
+	padding: 20px;
+}
+
+/* When there is only a single tab there is no nav, so round every corner. */
+.sscp-account-dashboard .sscp-account-tabs-content--flush {
+	border-radius: 10px;
+}
+
+.sscp-account-dashboard .sscp-account-tabs-content > .sscp-account-panel > .sscp-account-section:last-child {
+	margin-bottom: 0;
+}
+
+.sscp-account-panel.sscp-hidden,
+.sscp-subpanel.sscp-hidden {
+	display: none;
+}
+
+@media ( max-width: 768px ) {
+	.sscp-account-dashboard .sscp-account-tabs-nav {
+		display: none;
+	}
+
+	.sscp-account-dashboard .sscp-account-tabs-mobile {
+		display: block;
+	}
+
+	.sscp-account-dashboard .sscp-account-tabs-content {
+		border-radius: 10px;
+		margin-top: 12px;
+	}
+}
+
+/* =========================================================================
+ * Gift Credit panel + forms
+ * ====================================================================== */
+.sscp-gift-intro {
+	margin: 0 0 18px;
+	color: #6b7280;
+}
+
+.sscp-gift {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 280px, 1fr ) );
+	gap: 18px;
+}
+
+.sscp-gift-card {
+	background: #fff;
+	border: 1px solid #e9ecef;
+	border-radius: 12px;
+	padding: 20px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, .04 );
+	display: flex;
+	flex-direction: column;
+}
+
+.sscp-gift-card-title {
+	margin: 0 0 6px;
+	font-size: 16px;
+	font-weight: 700;
+	color: #2c3e50;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sscp-gift-emoji {
+	font-size: 18px;
+	line-height: 1;
+	color: var( --sscp-primary );
+}
+
+.sscp-gift-card-desc {
+	margin: 0 0 16px;
+	font-size: 13px;
+	color: #6b7280;
+}
+
+.sscp-gift-empty {
+	margin: auto 0 0;
+	padding: 12px 14px;
+	background: #f8f9fa;
+	border-radius: 8px;
+	font-size: 13px;
+	color: #6b7280;
+	text-align: center;
+}
+
+.sscp-gift-field {
+	margin-bottom: 14px;
+}
+
+.sscp-gift-field label {
+	display: block;
+	font-weight: 600;
+	font-size: 13px;
+	color: #2c3e50;
+	margin-bottom: 6px;
+}
+
+.sscp-gift-field input[type="email"],
+.sscp-gift-field input[type="text"],
+.sscp-gift-field input[type="number"],
+.sscp-gift-field select,
+.sscp-gift-field textarea {
+	width: 100%;
+	padding: 10px 12px;
+	border: 1px solid #d2d4d7;
+	border-radius: 8px;
+	font-size: 14px;
+	box-sizing: border-box;
+}
+
+.sscp-gift-field input:focus,
+.sscp-gift-field select:focus,
+.sscp-gift-field textarea:focus {
+	border-color: var( --sscp-primary );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+	outline: none;
+}
+
+.sscp-gift-amount-wrap {
+	display: flex;
+	align-items: center;
+	border: 1px solid #d2d4d7;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.sscp-gift-amount-wrap:focus-within {
+	border-color: var( --sscp-primary );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+}
+
+.sscp-gift-symbol {
+	padding: 0 12px;
+	font-weight: 700;
+	color: #6b7280;
+	background: #f8f9fa;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+}
+
+.sscp-gift-amount-wrap input[type="number"] {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.sscp-gift-amount-wrap input[type="number"]:focus {
+	box-shadow: none;
+}
+
+.sscp-gift-submit.button,
+.sscp-gift-submit {
+	margin-top: auto;
+	background: var( --sscp-gradient );
+	color: #fff;
+	border: 0;
+	padding: 11px 20px;
+	border-radius: 8px;
+	cursor: pointer;
+	font-weight: 700;
+	font-size: 14px;
+	width: 100%;
+}
+
+.sscp-gift-submit:hover {
+	opacity: .92;
+}
+
+/* =========================================================================
+ * Overview - Ways to get credit
+ * ====================================================================== */
+.sscp-section-intro {
+	margin: 0 0 18px;
+	color: #6b7280;
+}
+
+.sscp-ways-grid {
+	display: grid;
+	grid-template-columns: repeat( 2, 1fr );
+	gap: 16px;
+}
+
+@media ( max-width: 600px ) {
+	.sscp-ways-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.sscp-way-card {
+	display: flex;
+	gap: 14px;
+	background: #fff;
+	border: 1px solid #e9ecef;
+	border-radius: 12px;
+	padding: 18px;
+	box-shadow: 0 2px 10px rgba( 0, 0, 0, .04 );
+	transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sscp-way-card:hover {
+	transform: translateY( -2px );
+	box-shadow: 0 6px 18px rgba( 0, 0, 0, .08 );
+}
+
+.sscp-way-icon {
+	flex: 0 0 auto;
+	width: 46px;
+	height: 46px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 24px;
+	line-height: 1;
+	border-radius: 12px;
+	background: var( --sscp-icon-bg );
+	color: var( --sscp-primary );
+}
+
+.sscp-way-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.sscp-way-head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.sscp-way-title {
+	font-size: 15px;
+	font-weight: 700;
+	color: #2c3e50;
+}
+
+.sscp-way-value {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var( --sscp-gradient );
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.sscp-way-desc {
+	margin: 0 0 12px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #6b7280;
+}
+
+.sscp-way-goto {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 700;
+	color: var( --sscp-secondary );
+}
+
+.sscp-way-goto:hover {
+	text-decoration: underline;
+}
+
+/* =========================================================================
+ * Cashback panel (benefits / sales overview + personal log)
+ * ====================================================================== */
+.sscp-account-dashboard .sscp-cashback {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+/* Hero */
+.sscp-account-dashboard .sscp-cashback-hero {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	overflow: hidden;
+	padding: 26px 28px;
+	border-radius: 18px;
+	color: #1f2937;
+	background: #fff;
+	border: 1px solid #ececf1;
+	box-shadow: 0 6px 18px rgba( 17, 24, 39, .05 );
+}
+
+.sscp-account-dashboard .sscp-cashback-hero-art {
+	flex: 0 0 auto;
+	width: 64px;
+	height: 64px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var( --sscp-icon-bg );
+	font-size: 30px;
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-cashback-hero-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.sscp-account-dashboard .sscp-cashback-eyebrow {
+	display: inline-block;
+	text-transform: uppercase;
+	letter-spacing: .08em;
+	font-size: 11px;
+	font-weight: 700;
+	color: var( --sscp-primary );
+	margin-bottom: 6px;
+}
+
+.sscp-account-dashboard .sscp-cashback-hero-title {
+	margin: 0 0 8px;
+	color: #1f2937;
+	font-size: 22px;
+	line-height: 1.25;
+}
+
+.sscp-account-dashboard .sscp-cashback-hero-desc {
+	margin: 0 0 14px;
+	font-size: 14px;
+	line-height: 1.55;
+	color: #6b7280;
+	max-width: 52ch;
+}
+
+.sscp-account-dashboard .sscp-cashback-cta {
+	display: inline-block;
+	background: var( --sscp-gradient );
+	color: #fff;
+	padding: 9px 18px;
+	border-radius: 999px;
+	font-weight: 700;
+	font-size: 13px;
+	text-decoration: none;
+	transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sscp-account-dashboard .sscp-cashback-cta:hover {
+	transform: translateY( -1px );
+	box-shadow: 0 8px 20px var( --sscp-glow-strong );
+}
+
+.sscp-account-dashboard .sscp-cashback-badge {
+	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 96px;
+	height: 96px;
+	border-radius: 50%;
+	color: var( --sscp-primary );
+	background: var( --sscp-tint );
+	border: 2px dashed var( --sscp-tint-border );
+}
+
+.sscp-account-dashboard .sscp-cashback-badge-rate {
+	font-size: 26px;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.sscp-account-dashboard .sscp-cashback-badge-label {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	opacity: .9;
+	margin-top: 2px;
+}
+
+/* Stats */
+.sscp-account-dashboard .sscp-cashback-stats {
+	display: grid;
+	grid-template-columns: repeat( 4, 1fr );
+	gap: 16px;
+}
+
+.sscp-account-dashboard .sscp-cashback-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 4px;
+	padding: 18px 14px;
+	background: var( --sscp-tint );
+	border: 1px solid var( --sscp-tint-border );
+	border-radius: 14px;
+}
+
+.sscp-account-dashboard .sscp-cashback-stat-icon {
+	font-size: 22px;
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-cashback-stat-number {
+	font-size: 22px;
+	font-weight: 800;
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-cashback-stat-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+/* Benefit cards */
+.sscp-account-dashboard .sscp-cashback-benefits {
+	display: grid;
+	grid-template-columns: repeat( 2, 1fr );
+	gap: 16px;
+}
+
+.sscp-account-dashboard .sscp-cashback-benefit {
+	background: #fff;
+	border: 1px solid #ececf1;
+	border-radius: 14px;
+	padding: 18px;
+	box-shadow: 0 6px 18px rgba( 17, 24, 39, .05 );
+}
+
+.sscp-account-dashboard .sscp-cashback-benefit-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 42px;
+	height: 42px;
+	border-radius: 12px;
+	background: var( --sscp-icon-bg );
+	font-size: 20px;
+	margin-bottom: 10px;
+	color: var( --sscp-primary );
+}
+
+.sscp-account-dashboard .sscp-cashback-benefit h4 {
+	margin: 0 0 6px;
+	font-size: 15px;
+}
+
+.sscp-account-dashboard .sscp-cashback-benefit p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #6b7280;
+}
+
+/* How it works */
+.sscp-account-dashboard .sscp-cashback-how {
+	background: #fff;
+	border: 1px solid #ececf1;
+	border-radius: 14px;
+	padding: 22px;
+}
+
+.sscp-account-dashboard .sscp-cashback-how-title,
+.sscp-account-dashboard .sscp-cashback-log-title {
+	margin: 0 0 16px;
+	font-size: 16px;
+}
+
+.sscp-account-dashboard .sscp-cashback-steps {
+	display: grid;
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 18px;
+}
+
+.sscp-account-dashboard .sscp-cashback-step {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.sscp-account-dashboard .sscp-cashback-step-num {
+	flex: 0 0 auto;
+	width: 28px;
+	height: 28px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var( --sscp-gradient );
+	color: #fff;
+	font-weight: 800;
+	font-size: 14px;
+}
+
+.sscp-account-dashboard .sscp-cashback-step strong {
+	display: block;
+	font-size: 14px;
+	margin-bottom: 3px;
+}
+
+.sscp-account-dashboard .sscp-cashback-step p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #6b7280;
+}
+
+.sscp-account-dashboard .sscp-cashback-terms {
+	margin: 18px 0 0;
+	padding: 14px 16px 14px 32px;
+	background: var( --sscp-tint );
+	border-radius: 10px;
+	list-style: disc;
+}
+
+.sscp-account-dashboard .sscp-cashback-terms li {
+	font-size: 12px;
+	color: #6b7280;
+	margin: 0 0 4px;
+}
+
+.sscp-account-dashboard .sscp-cashback-terms li:last-child {
+	margin-bottom: 0;
+}
+
+/* Personal log */
+.sscp-account-dashboard .sscp-cashback-log {
+	background: #fff;
+	border: 1px solid #ececf1;
+	border-radius: 14px;
+	padding: 22px;
+}
+
+@media ( max-width: 980px ) {
+	.sscp-account-dashboard .sscp-cashback-stats {
+		grid-template-columns: repeat( 2, 1fr );
+	}
+}
+
+@media ( max-width: 768px ) {
+	.sscp-account-dashboard .sscp-cashback-hero {
+		flex-direction: column;
+		text-align: center;
+	}
+
+	.sscp-account-dashboard .sscp-cashback-hero-desc {
+		max-width: none;
+	}
+
+	.sscp-account-dashboard .sscp-cashback-stats,
+	.sscp-account-dashboard .sscp-cashback-benefits,
+	.sscp-account-dashboard .sscp-cashback-steps {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* =========================================================================
+ * Voucher code claim form
+ * ====================================================================== */
+.sscp-claim-form {
+	max-width: 460px;
+}
+
+.sscp-claim-label {
+	display: block;
+	font-weight: 600;
+	font-size: 14px;
+	color: #2c3e50;
+	margin-bottom: 8px;
+}
+
+.sscp-claim-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.sscp-claim-input {
+	flex: 1 1 200px;
+	padding: 11px 14px;
+	border: 1px solid #d2d4d7;
+	border-radius: 8px;
+	font-size: 14px;
+	text-transform: uppercase;
+}
+
+.sscp-claim-input:focus {
+	border-color: var( --sscp-primary );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+	outline: none;
+}
+
+.sscp-claim-btn {
+	flex: 0 0 auto;
+	background: var( --sscp-gradient );
+	color: #fff;
+	border: 0;
+	padding: 11px 22px;
+	border-radius: 8px;
+	cursor: pointer;
+	font-weight: 700;
+	font-size: 14px;
+}
+
+.sscp-claim-btn:hover {
+	opacity: .92;
+}
+
+.sscp-claim-btn:disabled {
+	opacity: .6;
+	cursor: default;
+}
+
+.sscp-claim-feedback {
+	margin: 10px 0 0;
+	font-size: 13px;
+	min-height: 18px;
+	color: #6b7280;
+}
+
+.sscp-claim-feedback:empty {
+	margin: 0;
+	min-height: 0;
+}
+
+.sscp-claim-feedback.is-success {
+	color: #15803d;
+	font-weight: 600;
+}
+
+.sscp-claim-feedback.is-error {
+	color: #b91c1c;
+	font-weight: 600;
+}
+
+/* Convert balance to a voucher form (reuses claim-form styles). */
+.sscp-balance-voucher-form .sscp-topup-amount-wrap {
+	flex: 1 1 200px;
+	margin: 0;
+}
+
+.sscp-balance-voucher-form .sscp-balance-voucher-input {
+	text-transform: none;
+}
+
+/* Two-column row for the voucher tool sections (redeem + convert). */
+.sscp-account-dashboard .sscp-voucher-tools-row {
+	display: grid;
+	grid-template-columns: repeat( 2, 1fr );
+	gap: 24px;
+	align-items: stretch;
+}
+
+.sscp-account-dashboard .sscp-voucher-tools-row.is-single {
+	grid-template-columns: 1fr;
+}
+
+.sscp-account-dashboard .sscp-voucher-tools-row .sscp-voucher-tool {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0;
+}
+
+.sscp-account-dashboard .sscp-voucher-tools-row:not( .is-single ) .sscp-voucher-tool:first-child {
+	padding-right: 24px;
+	border-right: 1px solid #ececf1;
+}
+
+.sscp-account-dashboard .sscp-voucher-tools-row .sscp-voucher-tool > form {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+}
+
+@media ( max-width: 768px ) {
+	.sscp-account-dashboard .sscp-voucher-tools-row {
+		grid-template-columns: 1fr;
+		gap: 18px;
+	}
+
+	.sscp-account-dashboard .sscp-voucher-tools-row:not( .is-single ) .sscp-voucher-tool:first-child {
+		padding-right: 0;
+		padding-bottom: 18px;
+		border-right: 0;
+		border-bottom: 1px solid #ececf1;
+	}
+}
+
+/* ---------- Public balance check ([sscp_balance_check]) ---------- */
+.sscp-balance-check {
+	max-width: 540px;
+	margin: 24px 0;
+	padding: 28px;
+	border: 1px solid #e0e0e0;
+	border-radius: 12px;
+	background: #fff;
+	color: #333;
+	box-shadow: 0 4px 14px rgba( 0, 0, 0, .08 );
+}
+
+.sscp-balance-check__title {
+	margin: 0 0 6px;
+	font-size: 20px;
+	line-height: 1.3;
+	color: var( --sscp-primary );
+}
+
+.sscp-balance-check__desc {
+	margin: 0 0 18px;
+	color: #666;
+}
+
+.sscp-balance-check__form {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.sscp-balance-check__input {
+	flex: 1 1 200px;
+	min-width: 0;
+	padding: 12px 14px;
+	border: 2px solid #e0e0e0;
+	border-radius: 8px;
+	font-size: 15px;
+	background: #fff;
+	color: #333;
+	transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sscp-balance-check__input:focus {
+	outline: none;
+	border-color: var( --sscp-primary );
+	box-shadow: 0 0 0 3px var( --sscp-glow );
+}
+
+.sscp-balance-check__button.sscp-btn-primary {
+	flex: 0 0 auto;
+	padding: 12px 22px;
+	border: 2px solid var( --sscp-primary );
+	border-radius: 8px;
+	background: var( --sscp-primary );
+	color: #fff;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background .15s ease, border-color .15s ease;
+}
+
+.sscp-balance-check__button.sscp-btn-primary:hover {
+	background: var( --sscp-secondary );
+	border-color: var( --sscp-secondary );
+}
+
+/* Result panel */
+.sscp-balance-check__result {
+	margin-top: 20px;
+	padding: 18px 20px;
+	border: 1px solid #ececf1;
+	border-left: 4px solid var( --sscp-primary );
+	border-radius: 10px;
+	background: var( --sscp-tint );
+}
+
+.sscp-balance-check__result--error {
+	border-left-color: #d63638;
+	background: color-mix( in srgb, #d63638 6%, #fff );
+	color: #7a1a1b;
+}
+
+.sscp-balance-check__result--used,
+.sscp-balance-check__result--expired,
+.sscp-balance-check__result--cancelled {
+	border-left-color: #8a8a8a;
+	background: #f6f7f9;
+}
+
+.sscp-balance-check__result-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+
+.sscp-balance-check__code {
+	font-family: monospace;
+	font-size: 14px;
+	letter-spacing: .04em;
+	color: #555;
+	word-break: break-all;
+}
+
+.sscp-balance-check__status {
+	flex: 0 0 auto;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+}
+
+.sscp-balance-check__status--active {
+	background: color-mix( in srgb, #1a7f37 14%, #fff );
+	color: #1a7f37;
+}
+
+.sscp-balance-check__status--used {
+	background: #ececf1;
+	color: #555;
+}
+
+.sscp-balance-check__status--expired,
+.sscp-balance-check__status--cancelled {
+	background: color-mix( in srgb, #d63638 12%, #fff );
+	color: #b32d2e;
+}
+
+.sscp-balance-check__amount-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 6px 0 10px;
+}
+
+.sscp-balance-check__amount-label {
+	font-size: 14px;
+	color: #666;
+}
+
+.sscp-balance-check__amount {
+	font-size: 26px;
+	font-weight: 700;
+	color: var( --sscp-primary );
+}
+
+.sscp-balance-check__result--used .sscp-balance-check__amount,
+.sscp-balance-check__result--expired .sscp-balance-check__amount,
+.sscp-balance-check__result--cancelled .sscp-balance-check__amount {
+	color: #555;
+}
+
+.sscp-balance-check__message {
+	margin: 0 0 12px;
+	font-size: 14px;
+	color: #555;
+}
+
+.sscp-balance-check__result--error .sscp-balance-check__message {
+	color: inherit;
+}
+
+.sscp-balance-check__meta {
+	margin: 0;
+	padding: 12px 0 0;
+	list-style: none;
+	border-top: 1px solid #ececf1;
+}
+
+.sscp-balance-check__meta li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 0;
+	font-size: 14px;
+	color: #666;
+}
+
+.sscp-balance-check__meta strong {
+	color: #333;
+	font-weight: 600;
+}
+
+@media ( max-width: 480px ) {
+	.sscp-balance-check {
+		padding: 22px 18px;
+	}
+
+	.sscp-balance-check__button.sscp-btn-primary {
+		flex: 1 1 100%;
+	}
+}
+
+/* -------------------------------------------------------------------------
+ * Store Credit payment gateway (checkout)
+ * ---------------------------------------------------------------------- */
+
+.sscp-gateway-content {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.sscp-gateway-insufficient {
+	display: block;
+	margin-top: 6px;
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+/* "Apply my available credit" call-to-action. Styled to match the plugin's pill
+ * buttons; the ".woocommerce .button" variant raises specificity so the classic
+ * checkout's WooCommerce/theme button rules don't override it. */
+.sscp-gateway-apply-credit,
+.woocommerce .sscp-gateway-apply-credit.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	align-self: flex-start;
+	margin: 10px 0 2px;
+	padding: 11px 22px;
+	background: var( --sscp-gradient );
+	color: #fff;
+	border: 0;
+	border-radius: 999px;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: 0 2px 10px var( --sscp-glow );
+	transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.sscp-gateway-apply-credit:hover,
+.woocommerce .sscp-gateway-apply-credit.button:hover {
+	color: #fff;
+	filter: brightness( .96 );
+	transform: translateY( -1px );
+	box-shadow: 0 6px 18px var( --sscp-glow-strong );
+}
+
+.sscp-gateway-apply-credit:active,
+.woocommerce .sscp-gateway-apply-credit.button:active {
+	transform: translateY( 0 );
+	box-shadow: 0 2px 8px var( --sscp-glow );
+}
+
+.sscp-gateway-apply-credit:focus-visible,
+.woocommerce .sscp-gateway-apply-credit.button:focus-visible {
+	outline: 2px solid var( --sscp-primary );
+	outline-offset: 2px;
+}
+
+.sscp-gateway-apply-credit[disabled],
+.woocommerce .sscp-gateway-apply-credit.button[disabled] {
+	opacity: .55;
+	cursor: default;
+	transform: none;
+	box-shadow: none;
+	filter: none;
+}
+
+/* Place Order button disabled while store credit cannot cover the order. */
+#place_order.sscp-place-order-disabled,
+.sscp-place-order-disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------
+ * Store credit product fields (single product page)
+ * ---------------------------------------------------------------------- */
+
+.sscp-giftcard-product-fields {
+	margin: 1em 0;
+	display: flex;
+	flex-direction: column;
+	gap: .85em;
+}
+
+.sscp-giftcard-hidden {
+	display: none;
+}
+
+.sscp-giftcard-field {
+	display: flex;
+	flex-direction: column;
+	gap: .3em;
+}
+
+.sscp-giftcard-field > label {
+	font-weight: 600;
+}
+
+.sscp-giftcard-amount-wrap {
+	display: flex;
+	align-items: center;
+	gap: .4em;
+	max-width: 220px;
+}
+
+.sscp-giftcard-amount-wrap input {
+	flex: 1;
+}
+
+.sscp-giftcard-symbol {
+	opacity: .7;
+}
+
+.sscp-giftcard-hint {
+	opacity: .75;
+	font-size: .85em;
+}
+
+.sscp-giftcard-gift-toggle label {
+	display: flex;
+	align-items: center;
+	gap: .5em;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.sscp-giftcard-recipient {
+	border: 1px solid rgba( 0, 0, 0, .12 );
+	border-radius: 8px;
+	padding: .9em 1em;
+	display: flex;
+	flex-direction: column;
+	gap: .7em;
+}
+
+.sscp-giftcard-recipient-heading {
+	margin: 0;
+	font-weight: 700;
+}
+
+.sscp-giftcard-recipient input,
+.sscp-giftcard-recipient textarea {
+	width: 100%;
+	max-width: 100%;
+}
