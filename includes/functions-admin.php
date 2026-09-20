@@ -170,6 +170,7 @@ function sscp_enqueue_admin_assets( $hook ) {
 	// editor, media and colour-picker assets are not loaded anywhere else.
 	if ( $is_settings ) {
 		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_style( 'sscp-admin-card-builder', $css_url . 'admin-card-builder.css', array( 'sscp-admin-settings' ), SSCP_VERSION );
 		wp_enqueue_editor();
 		wp_enqueue_media();
 	}

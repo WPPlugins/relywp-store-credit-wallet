@@ -145,6 +145,16 @@ esc_html_e( 'Try PRO for free!', 'relywp-store-credit-wallet' );
 						<?php 
 ?>
 
+						<a href="https://relywp.com/docs/simple-store-credit/"
+							class="sscp-action-link"
+							target="_blank"
+							rel="noopener noreferrer">
+							<span class="dashicons dashicons-book"></span>
+							<span><?php 
+esc_html_e( 'Docs', 'relywp-store-credit-wallet' );
+?></span>
+						</a>
+
 						<a href="https://wordpress.org/support/plugin/relywp-store-credit-wallet/"
 							class="sscp-action-link"
 							target="_blank"

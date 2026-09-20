@@ -34,6 +34,8 @@ function sscp_uninstall_cleanup_site() {
 		'sscp_db_version',
 		'sscp_topup_product_id',
 		'sscp_gift_product_id',
+		'sscp_giftcard_type_migrated',
+		'sscp_earn_enabled_at',
 		'sscp_fifo_active',
 		'sscp_fifo_db_version',
 		'sscp_fifo_apply_expiry_progress',

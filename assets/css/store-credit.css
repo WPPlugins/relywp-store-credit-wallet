@@ -1109,27 +1109,38 @@
 	padding: 0;
 	background: transparent;
 	margin-top: 8px;
+	container-type: inline-size;
+}
+
+/* On the classic cart/checkout totals table the widget sits in a cell with its
+ * own padding zeroed, so give it the table's usual side indent there. */
+.sscp-redeem-compact-row .sscp-redeem-compact--totals {
+	padding: 0 12px;
 }
 
 .sscp-redeem-compact--totals .sscp-compact-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0;
-	padding: 0 15px;
+	gap: 4px 8px;
+	padding: 0;
 }
 
 .sscp-redeem-compact--totals .sscp-compact-left {
-	flex: 0 0 40%;
+	flex: 1 1 auto;
+	min-width: 0;
 	color: #111827;
 	font-weight: 600;
 	font-size: 14px;
+	white-space: nowrap;
 }
 
 body .button.sscp-compact-toggle-btn {
-	flex: 0 0 60%;
+	flex: 0 0 auto;
 	justify-content: flex-end;
 	text-align: right;
+	white-space: nowrap;
 	color: var( --sscp-primary ) !important;
 	background-color: transparent;
 	border: 0;
@@ -1220,6 +1231,7 @@ body .button.sscp-compact-toggle-btn:hover {
 .sscp-redeem-compact--totals .sscp-redeem-value-label {
 	font-weight: 600;
 	font-size: 14px;
+	white-space: nowrap;
 }
 
 .sscp-redeem-compact--totals .sscp-redeem-value {
@@ -1253,6 +1265,39 @@ body .button.sscp-compact-apply-btn:hover {
 body .button.sscp-compact-apply-btn[disabled] {
 	opacity: .6;
 	cursor: default;
+}
+
+@media ( max-width: 1280px ) {
+	.sscp-redeem-compact--totals .sscp-compact-left,
+	body .button.sscp-compact-toggle-btn,
+	.sscp-redeem-compact--totals .sscp-redeem-value-label,
+	.sscp-redeem-compact--totals .sscp-redeem-value {
+		font-size: 13px;
+	}
+
+	.sscp-redeem-compact--totals .sscp-discount-box {
+		gap: 4px;
+		padding: 8px 6px;
+	}
+}
+
+/* When the widget's own column is narrow, stack the panel so the discount
+ * label and button get the full width instead of overflowing. */
+@container ( max-width: 380px ) {
+	.sscp-redeem-compact--totals .sscp-redeem-panel {
+		grid-template-columns: 1fr;
+	}
+
+	.sscp-redeem-compact--totals .sscp-panel-right,
+	.sscp-redeem-compact--totals .sscp-discount-box,
+	.sscp-redeem-compact--totals .sscp-redeem-buttons {
+		grid-column: 1;
+		justify-self: stretch;
+	}
+
+	.sscp-redeem-compact--totals .sscp-discount-box {
+		flex-wrap: wrap;
+	}
 }
 
 @media ( max-width: 480px ) {
@@ -1366,6 +1411,48 @@ body .button.sscp-compact-apply-btn[disabled] {
 	font-size: 12px;
 	opacity: .72;
 	margin-top: 4px;
+}
+
+/* Single stat card: sit beside the header instead of full-width below it. */
+.sscp-account-dashboard .sscp-account-overview--single-stat {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 24px;
+	align-items: center;
+}
+
+.sscp-account-dashboard .sscp-account-overview--single-stat h2,
+.sscp-account-dashboard .sscp-account-overview--single-stat .sscp-account-subtitle {
+	grid-column: 1;
+}
+
+/* Keep title + subtitle grouped and vertically centered next to the card. */
+.sscp-account-dashboard .sscp-account-overview--single-stat h2 {
+	align-self: end;
+}
+
+.sscp-account-dashboard .sscp-account-overview--single-stat .sscp-account-subtitle {
+	align-self: start;
+}
+
+.sscp-account-dashboard .sscp-account-overview--single-stat .sscp-account-stats {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	margin-top: 0;
+}
+
+.sscp-account-dashboard .sscp-account-overview--single-stat .sscp-account-stat {
+	min-width: 280px;
+}
+
+@media ( max-width: 600px ) {
+	.sscp-account-dashboard .sscp-account-overview--single-stat {
+		display: block;
+	}
+
+	.sscp-account-dashboard .sscp-account-overview--single-stat .sscp-account-stats {
+		margin-top: 22px;
+	}
 }
 
 /* ---------- Section cards ---------- */
@@ -3345,4 +3432,68 @@ body.sscp-voucher-gift-open {
 .sscp-giftcard-recipient textarea {
 	width: 100%;
 	max-width: 100%;
+}
+
+/* Fixed denominations: pill radio buttons. */
+.sscp-giftcard-presets-label {
+	font-weight: 600;
+}
+
+.sscp-giftcard-preset-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5em;
+}
+
+.sscp-giftcard-preset {
+	position: relative;
+	cursor: pointer;
+	margin: 0;
+}
+
+.sscp-giftcard-preset input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	pointer-events: none;
+}
+
+.sscp-giftcard-preset span {
+	display: inline-block;
+	padding: .45em 1em;
+	border: 1px solid rgba( 0, 0, 0, .25 );
+	border-radius: 999px;
+	font-weight: 600;
+	line-height: 1.2;
+	transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.sscp-giftcard-preset input:checked + span {
+	background: var( --sscp-primary, #111 );
+	border-color: var( --sscp-primary, #111 );
+	color: #fff;
+}
+
+.sscp-giftcard-preset input:focus-visible + span {
+	outline: 2px solid var( --sscp-primary, #111 );
+	outline-offset: 2px;
+}
+
+/* Dynamic gift-card product image (drawn client-side). */
+.sscp-giftcard-dynamic-image {
+	display: block;
+	width: 100%;
+	line-height: 0;
+}
+
+.sscp-giftcard-dynamic-image svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.woocommerce-product-gallery__image.sscp-giftcard-gallery-image {
+	display: block;
 }

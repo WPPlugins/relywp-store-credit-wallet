@@ -571,10 +571,27 @@ function sscp_account_endpoint_content() {
     $stat_balance_on = sscp_option_enabled( 'dash_show_stat_balance' );
     $stat_voucher_on = sscp_option_enabled( 'dash_show_stat_vouchers' );
     $stat_total_on = sscp_option_enabled( 'dash_show_stat_total' );
+    // With a single stat card, place it beside the header instead of full-width below.
+    $stat_count = 0;
+    if ( $account_on && $stat_balance_on ) {
+        $stat_count++;
+    }
+    if ( $voucher_on && $stat_voucher_on ) {
+        $stat_count++;
+    }
+    if ( $account_on && $voucher_on && $stat_total_on ) {
+        $stat_count++;
+    }
+    $overview_class = 'sscp-account-overview';
+    if ( $show_stats && 1 === $stat_count && ($show_title || $show_subtitle) ) {
+        $overview_class .= ' sscp-account-overview--single-stat';
+    }
     ?>
 	<div class="sscp-account-dashboard">
 
-		<div class="sscp-account-overview">
+		<div class="<?php 
+    echo esc_attr( $overview_class );
+    ?>">
 			<?php 
     if ( $show_title ) {
         ?>

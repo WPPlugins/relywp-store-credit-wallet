@@ -1,12 +1,12 @@
 <?php
 
 /**
- * Plugin Name: RelyWP Simple Store Credit for WooCommerce (PRO)
+ * Plugin Name: RelyWP: Simple Store Credit for WooCommerce
  * Description: Give customers store credit and credit vouchers they can redeem at checkout. Reward purchases, refunds and more, with a sleek credit redemption tool.
  * Plugin URI: https://relywp.com/plugins/simple-store-credit-woocommerce/
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Elliot Sowersby, RelyWP
  * Author URI: https://relywp.com/
  * Text Domain: relywp-store-credit-wallet
@@ -22,7 +22,7 @@ if ( !defined( 'ABSPATH' ) ) {
     exit;
 }
 // Define constants.
-define( 'SSCP_VERSION', '1.0.0' );
+define( 'SSCP_VERSION', '1.0.1' );
 define( 'SSCP_PLUGIN_FILE', __FILE__ );
 define( 'SSCP_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SSCP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

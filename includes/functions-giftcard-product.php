@@ -2,17 +2,25 @@
 /**
  * Sell store credit / gift cards as catalog products.
  *
- * Lets a merchant flag any WooCommerce product (simple or variable) as a
- * "store credit" product from its Store Credit product-data tab. When the order
- * is paid the buyer - or a recipient they choose at checkout - receives store
- * credit, delivered either to an account balance or as a credit voucher.
+ * Adds a dedicated "Store credit / gift card" WooCommerce product type. When
+ * an order containing one is paid the buyer - or a recipient they choose at
+ * checkout - receives store credit, delivered either to an account balance or
+ * as a credit voucher.
  *
- * The credit value can equal the price paid, be a fixed amount, or be a
- * customer-entered amount ("choose your own value"). Recipients are always
- * delivered a voucher (they may not have an account), mirroring the gifting
- * feature. Crediting is idempotent and lock-guarded, exactly like the top-up
- * and gifting flows, so duplicate/near-simultaneous gateway callbacks cannot
- * award the same purchase twice.
+ * The credit value can equal the price paid, be a fixed amount, be one of a
+ * set of denominations, or be a customer-entered amount ("choose your own
+ * value"). Recipients are always delivered a voucher (they may not have an
+ * account), mirroring the gifting feature. Crediting is idempotent and
+ * lock-guarded, exactly like the top-up and gifting flows, so duplicate /
+ * near-simultaneous gateway callbacks cannot award the same purchase twice.
+ *
+ * Each product can optionally replace its featured image with a dynamic
+ * gift-card image (the same renderer as the voucher gift-card image) that
+ * updates as the customer changes the amount.
+ *
+ * Products flagged before the product type existed (the old "Store Credit"
+ * product-data tab) keep working: simple ones are migrated to the new type
+ * once, and variable ones keep their flag and get a legacy tab in the editor.
  *
  * @package RelyWP Store Credit for WooCommerce
  */
@@ -20,6 +28,122 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/* -------------------------------------------------------------------------
+ * Product type registration
+ * ---------------------------------------------------------------------- */
+
+/**
+ * The store credit product type slug.
+ *
+ * @return string
+ */
+function sscp_giftcard_product_type() {
+	return 'sscp_giftcard';
+}
+
+/**
+ * Load the product class once WooCommerce's own product classes are available.
+ */
+function sscp_giftcard_load_product_class() {
+	if ( class_exists( 'WC_Product_Simple' ) && ! class_exists( 'WC_Product_SSCP_Giftcard' ) ) {
+		require_once SSCP_PLUGIN_PATH . 'includes/class-wc-product-sscp-giftcard.php';
+	}
+}
+if ( did_action( 'woocommerce_loaded' ) ) {
+	sscp_giftcard_load_product_class();
+} else {
+	add_action( 'woocommerce_loaded', 'sscp_giftcard_load_product_class' );
+}
+
+/**
+ * Add the type to the product editor's "Product type" dropdown.
+ *
+ * @param array $types Product types.
+ * @return array
+ */
+function sscp_giftcard_product_type_selector( $types ) {
+	$types[ sscp_giftcard_product_type() ] = __( 'Store credit / gift card', 'relywp-store-credit-wallet' );
+	return $types;
+}
+add_filter( 'product_type_selector', 'sscp_giftcard_product_type_selector' );
+
+/**
+ * Map the type to its product class so wc_get_product() builds the right object.
+ *
+ * @param string $classname    Resolved class name.
+ * @param string $product_type Product type.
+ * @return string
+ */
+function sscp_giftcard_product_class( $classname, $product_type ) {
+	if ( sscp_giftcard_product_type() === $product_type ) {
+		sscp_giftcard_load_product_class();
+		if ( class_exists( 'WC_Product_SSCP_Giftcard' ) ) {
+			return 'WC_Product_SSCP_Giftcard';
+		}
+	}
+	return $classname;
+}
+add_filter( 'woocommerce_product_class', 'sscp_giftcard_product_class', 10, 2 );
+
+// The single product page renders the add-to-cart form through a per-type hook;
+// the type behaves like a simple product so reuse that template.
+add_action( 'woocommerce_' . sscp_giftcard_product_type() . '_add_to_cart', 'woocommerce_simple_add_to_cart' );
+
+/**
+ * One-off migration: products flagged as store credit from the old "Store
+ * Credit" tab become the dedicated product type.
+ *
+ * Only simple products can be converted (the type is single-line). Variable
+ * products keep their flag and are still honoured - see
+ * sscp_get_giftcard_product_config() - with a legacy tab in the editor.
+ */
+function sscp_giftcard_migrate_legacy_products() {
+	if ( get_option( 'sscp_giftcard_type_migrated' ) ) {
+		return;
+	}
+	if ( ! class_exists( 'WC_Product_Factory' ) || ! function_exists( 'wc_delete_product_transients' ) ) {
+		return;
+	}
+
+	$ids = get_posts( array(
+		'post_type'      => 'product',
+		'post_status'    => 'any',
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+		'meta_key'       => '_sscp_is_giftcard', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		'meta_value'     => 'yes', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		'no_found_rows'  => true,
+	) );
+
+	$converted = false;
+
+	foreach ( (array) $ids as $product_id ) {
+		if ( 'simple' !== WC_Product_Factory::get_product_type( $product_id ) ) {
+			continue;
+		}
+
+		wp_set_object_terms( $product_id, sscp_giftcard_product_type(), 'product_type' );
+		update_post_meta( $product_id, '_virtual', 'yes' );
+
+		// WooCommerce caches each product's type (see
+		// WC_Product_Data_Store_CPT::get_product_type()), so the term change is
+		// invisible to wc_get_product() until that entry is dropped.
+		if ( class_exists( 'WC_Cache_Helper' ) ) {
+			wp_cache_delete( WC_Cache_Helper::get_cache_prefix( 'product_' . $product_id ) . '_type_' . $product_id, 'products' );
+		}
+		wc_delete_product_transients( $product_id );
+		clean_post_cache( $product_id );
+		$converted = true;
+	}
+
+	if ( $converted && class_exists( 'WC_Cache_Helper' ) && method_exists( 'WC_Cache_Helper', 'invalidate_cache_group' ) ) {
+		WC_Cache_Helper::invalidate_cache_group( 'products' );
+	}
+
+	update_option( 'sscp_giftcard_type_migrated', 1 );
+}
+add_action( 'admin_init', 'sscp_giftcard_migrate_legacy_products' );
 
 /* -------------------------------------------------------------------------
  * Availability + configuration helpers
@@ -65,22 +189,153 @@ function sscp_giftcard_expiry_days() {
 }
 
 /**
+ * The credit amount modes a store credit product can use.
+ *
+ * @return string[]
+ */
+function sscp_giftcard_amount_modes() {
+	return array( 'price', 'fixed', 'custom', 'preset' );
+}
+
+/**
+ * Whether an amount mode lets the customer decide the amount (and so the price).
+ *
+ * @param string $mode Amount mode.
+ * @return bool
+ */
+function sscp_giftcard_mode_is_dynamic( $mode ) {
+	return in_array( $mode, array( 'custom', 'preset' ), true );
+}
+
+/**
+ * Parse a merchant-entered list of denominations ("25, 50, 100").
+ *
+ * @param string $raw Raw list.
+ * @return float[] Unique, ascending, positive amounts (base currency).
+ */
+function sscp_giftcard_parse_presets( $raw ) {
+	$amounts = array();
+
+	foreach ( preg_split( '/[\s,;|]+/', (string) $raw ) as $part ) {
+		$part = trim( $part );
+		if ( '' === $part ) {
+			continue;
+		}
+		$amount = round( (float) wc_format_decimal( $part ), 2 );
+		if ( $amount > 0 ) {
+			$amounts[] = $amount;
+		}
+	}
+
+	$amounts = array_values( array_unique( $amounts ) );
+	sort( $amounts );
+
+	return $amounts;
+}
+
+/**
+ * The default dynamic-image design for a new store credit product: a copy of
+ * the "Voucher Gift Card Image" settings, so the product cards match the
+ * vouchers customers receive.
+ *
+ * Keys match the shared renderer (window.sscpBuildVoucherCardSVG). The
+ * voucher-code options are omitted: a product card has no code to show.
+ *
+ * @return array
+ */
+function sscp_giftcard_image_defaults() {
+	$v = sscp_get_voucher_card_settings();
+
+	return array(
+		'template'    => $v['template'],
+		'title'       => $v['title'],
+		'showTitle'   => (int) $v['showTitle'],
+		'showStore'   => (int) $v['showStore'],
+		'bgType'      => $v['bgType'],
+		'bgColor'     => $v['bgColor'],
+		'bgColor2'    => $v['bgColor2'],
+		'pattern'     => $v['pattern'],
+		'bgImage'     => $v['bgImage'],
+		'logo'        => $v['logo'],
+		'logoPos'     => $v['logoPos'],
+		'textColor'   => $v['textColor'],
+		'accentColor' => $v['accentColor'],
+		'amountPos'   => $v['amountPos'],
+		'amountSize'  => (int) $v['amountSize'],
+	);
+}
+
+/**
+ * Sanitise a dynamic-image design, filling anything missing from the defaults.
+ *
+ * @param mixed $raw Saved meta or posted values.
+ * @return array
+ */
+function sscp_giftcard_normalize_image_settings( $raw ) {
+	$defaults = sscp_giftcard_image_defaults();
+	$raw      = is_array( $raw ) ? $raw : array();
+	$out      = array();
+
+	foreach ( $defaults as $key => $default ) {
+		$out[ $key ] = array_key_exists( $key, $raw ) ? $raw[ $key ] : $default;
+	}
+
+	// Selects: only the renderer's known values.
+	$selects = array(
+		'template'  => 'voucher_card_template',
+		'bgType'    => 'voucher_card_bg_type',
+		'pattern'   => 'voucher_card_pattern',
+		'logoPos'   => 'voucher_card_logo_pos',
+		'amountPos' => 'voucher_card_amount_pos',
+	);
+	foreach ( $selects as $key => $option_key ) {
+		$out[ $key ] = sanitize_key( (string) $out[ $key ] );
+		if ( ! array_key_exists( $out[ $key ], sscp_get_select_options( $option_key ) ) ) {
+			$out[ $key ] = $defaults[ $key ];
+		}
+	}
+
+	foreach ( array( 'bgColor', 'bgColor2', 'textColor', 'accentColor' ) as $key ) {
+		$color       = sanitize_hex_color( (string) $out[ $key ] );
+		$out[ $key ] = $color ? $color : $defaults[ $key ];
+	}
+
+	foreach ( array( 'bgImage', 'logo' ) as $key ) {
+		$out[ $key ] = esc_url_raw( (string) $out[ $key ] );
+	}
+
+	$out['title']     = sanitize_text_field( (string) $out['title'] );
+	$out['showTitle'] = empty( $out['showTitle'] ) ? 0 : 1;
+	$out['showStore'] = empty( $out['showStore'] ) ? 0 : 1;
+
+	$size              = absint( $out['amountSize'] );
+	$out['amountSize'] = ( $size >= 4 && $size <= 30 ) ? $size : (int) $defaults['amountSize'];
+
+	return $out;
+}
+
+/**
  * Resolve the store credit product configuration for a product.
  *
  * Variations inherit the configuration from their parent product; the credit
  * value for "price" mode still uses the variation's own price.
  *
  * @param WC_Product|null $product Product object.
- * @return array { enabled, mode, amount, min, max, delivery }.
+ * @return array { enabled, legacy, mode, amount, min, max, presets, delivery, image }.
  */
 function sscp_get_giftcard_product_config( $product ) {
 	$config = array(
 		'enabled'  => false,
+		'legacy'   => false,
 		'mode'     => 'price',
 		'amount'   => 0.0,
 		'min'      => 0.0,
 		'max'      => 0.0,
+		'presets'  => array(),
 		'delivery' => 'default',
+		// Dynamic gift-card image design, or null when the product keeps its
+		// own featured image.
+		'image'    => null,
 	);
 
 	if ( ! $product instanceof WC_Product ) {
@@ -96,15 +351,25 @@ function sscp_get_giftcard_product_config( $product ) {
 		}
 	}
 
-	if ( 'yes' !== $source->get_meta( '_sscp_is_giftcard' ) ) {
+	$is_type = $source->is_type( sscp_giftcard_product_type() );
+	// Products flagged from the old Store Credit tab (variable products, or simple
+	// ones not yet migrated) keep working.
+	$legacy = ! $is_type && 'yes' === $source->get_meta( '_sscp_is_giftcard' );
+
+	if ( ! $is_type && ! $legacy ) {
 		return $config;
 	}
 
 	$mode = $source->get_meta( '_sscp_giftcard_amount_mode' );
-	$mode = in_array( $mode, array( 'price', 'fixed', 'custom' ), true ) ? $mode : 'price';
+	$mode = in_array( $mode, sscp_giftcard_amount_modes(), true ) ? $mode : 'price';
 
-	// "Choose your own amount" only applies to simple products.
-	if ( 'custom' === $mode && ! $product->is_type( 'simple' ) ) {
+	// Customer-chosen amounts need a single-line product.
+	if ( sscp_giftcard_mode_is_dynamic( $mode ) && ! ( $product->is_type( 'simple' ) || $product->is_type( sscp_giftcard_product_type() ) ) ) {
+		$mode = 'price';
+	}
+
+	$presets = sscp_giftcard_parse_presets( $source->get_meta( '_sscp_giftcard_presets' ) );
+	if ( 'preset' === $mode && empty( $presets ) ) {
 		$mode = 'price';
 	}
 
@@ -112,11 +377,17 @@ function sscp_get_giftcard_product_config( $product ) {
 	$delivery = in_array( $delivery, array( 'default', 'account', 'voucher' ), true ) ? $delivery : 'default';
 
 	$config['enabled']  = true;
+	$config['legacy']   = $legacy;
 	$config['mode']     = $mode;
 	$config['amount']   = round( (float) $source->get_meta( '_sscp_giftcard_amount' ), 2 );
 	$config['min']      = round( (float) $source->get_meta( '_sscp_giftcard_min' ), 2 );
 	$config['max']      = round( (float) $source->get_meta( '_sscp_giftcard_max' ), 2 );
+	$config['presets']  = $presets;
 	$config['delivery'] = $delivery;
+
+	if ( $is_type && 'yes' === $source->get_meta( '_sscp_giftcard_image_enabled' ) ) {
+		$config['image'] = sscp_giftcard_normalize_image_settings( $source->get_meta( '_sscp_giftcard_image' ) );
+	}
 
 	/**
 	 * Filter the resolved store credit product configuration.
@@ -143,11 +414,11 @@ function sscp_product_is_giftcard( $product ) {
  *
  * @param WC_Product $product       Product (or variation) being purchased.
  * @param array      $config        Product configuration.
- * @param float      $custom_amount Customer-entered amount (custom mode).
+ * @param float      $custom_amount Customer-entered/chosen amount (custom + preset modes).
  * @return float
  */
 function sscp_giftcard_line_amount( $product, $config, $custom_amount = 0 ) {
-	if ( 'custom' === $config['mode'] ) {
+	if ( sscp_giftcard_mode_is_dynamic( $config['mode'] ) ) {
 		return round( (float) $custom_amount, 2 );
 	}
 
@@ -184,6 +455,27 @@ function sscp_giftcard_resolve_delivery( $pref ) {
 	}
 
 	return 'account';
+}
+
+/**
+ * The denominations of a preset-mode product in the customer's active currency.
+ *
+ * @param array $config Product configuration.
+ * @return array[] { value (input value), amount (float), label }.
+ */
+function sscp_giftcard_preset_choices( $config ) {
+	$choices = array();
+
+	foreach ( $config['presets'] as $preset ) {
+		$display   = round( sscp_mc_convert( $preset ), 2 );
+		$choices[] = array(
+			'value'  => sscp_format_amount_input( $display ),
+			'amount' => $display,
+			'label'  => sscp_format_credit_plain( $preset ),
+		);
+	}
+
+	return $choices;
 }
 
 /* -------------------------------------------------------------------------
@@ -249,6 +541,24 @@ function sscp_giftcard_product_form_fields() {
 		<?php
 	}
 
+	// Fixed denominations: the customer picks one.
+	if ( 'preset' === $config['mode'] ) {
+		$choices = sscp_giftcard_preset_choices( $config );
+		?>
+		<div class="sscp-giftcard-field sscp-giftcard-presets">
+			<span class="sscp-giftcard-presets-label" id="sscp-giftcard-presets-label"><?php esc_html_e( 'Amount', 'relywp-store-credit-wallet' ); ?></span>
+			<div class="sscp-giftcard-preset-list" role="radiogroup" aria-labelledby="sscp-giftcard-presets-label">
+				<?php foreach ( $choices as $index => $choice ) : ?>
+					<label class="sscp-giftcard-preset">
+						<input type="radio" name="sscp_giftcard_amount" value="<?php echo esc_attr( $choice['value'] ); ?>" <?php checked( 0, $index ); ?> required />
+						<span><?php echo esc_html( $choice['label'] ); ?></span>
+					</label>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
+	}
+
 	// Optional "send as a gift" recipient fields.
 	if ( sscp_giftcard_recipient_allowed() ) {
 		$toggle_label = sscp_get_option( 'giftcard_gift_toggle_label' );
@@ -288,11 +598,64 @@ function sscp_giftcard_product_form_fields() {
 add_action( 'woocommerce_before_add_to_cart_button', 'sscp_giftcard_product_form_fields' );
 
 /**
+ * Currency formatting details for the front-end/admin scripts, which format
+ * the live amount shown on dynamic gift-card images.
+ *
+ * @return array
+ */
+function sscp_giftcard_currency_js_config() {
+	return array(
+		'symbol'      => function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) : '',
+		'position'    => get_option( 'woocommerce_currency_pos', 'left' ),
+		'decimals'    => function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2,
+		'decimalSep'  => function_exists( 'wc_get_price_decimal_separator' ) ? wc_get_price_decimal_separator() : '.',
+		'thousandSep' => function_exists( 'wc_get_price_thousand_separator' ) ? wc_get_price_thousand_separator() : ',',
+	);
+}
+
+/**
+ * Enqueue the shared card renderer + product script, once, with its data.
+ *
+ * Called from the product page enqueue hook and lazily from the image filters
+ * (shop loops, cart) so the dynamic images render wherever they appear.
+ */
+function sscp_giftcard_enqueue_card_assets() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+
+	wp_enqueue_script( 'sscp-voucher-card', SSCP_PLUGIN_URL . 'assets/js/voucher-card.js', array(), SSCP_VERSION, true );
+	wp_enqueue_script( 'sscp-giftcard-product', SSCP_PLUGIN_URL . 'assets/js/giftcard-product.js', array( 'sscp-voucher-card' ), SSCP_VERSION, true );
+
+	$data = array(
+		'currency' => sscp_giftcard_currency_js_config(),
+		'product'  => null,
+	);
+
+	// On a store credit product page the image follows the amount the customer picks.
+	if ( function_exists( 'is_product' ) && is_product() ) {
+		$product = wc_get_product( get_queried_object_id() );
+		$config  = sscp_get_giftcard_product_config( $product );
+		if ( $config['enabled'] ) {
+			$data['product'] = array(
+				'id'         => $product->get_id(),
+				'mode'       => $config['mode'],
+				'amountText' => sscp_giftcard_static_amount_text( $product, $config ),
+				'card'       => $config['image'] ? sscp_giftcard_card_render_settings( $config, $product->get_id() ) : null,
+			);
+		}
+	}
+
+	wp_localize_script( 'sscp-giftcard-product', 'sscpGiftcardProduct', $data );
+}
+
+/**
  * Load assets for the store credit fields on a single product page.
  *
  * The shared frontend stylesheet is only enqueued on cart/checkout/account, so
- * ensure it is present on gift-card products too. The recipient toggle script is
- * only needed when the "send as a gift" fields are rendered.
+ * ensure it is present on gift-card products too.
  */
 function sscp_giftcard_frontend_assets() {
 	if ( ! function_exists( 'is_product' ) || ! is_product() || ! sscp_giftcard_products_enabled() ) {
@@ -309,21 +672,13 @@ function sscp_giftcard_frontend_assets() {
 		wp_enqueue_style( 'sscp-store-credit', SSCP_PLUGIN_URL . 'assets/css/store-credit.css', array(), SSCP_VERSION );
 	}
 
-	if ( sscp_giftcard_recipient_allowed() ) {
-		wp_enqueue_script(
-			'sscp-giftcard-product',
-			SSCP_PLUGIN_URL . 'assets/js/giftcard-product.js',
-			array(),
-			SSCP_VERSION,
-			true
-		);
-	}
+	sscp_giftcard_enqueue_card_assets();
 }
 add_action( 'wp_enqueue_scripts', 'sscp_giftcard_frontend_assets', 20 );
 
 /**
- * Send custom-amount store credit products to their product page from listings,
- * since the amount must be chosen there (like variable products).
+ * Send customer-chosen-amount store credit products to their product page from
+ * listings, since the amount must be chosen there (like variable products).
  *
  * @param string     $html    Add-to-cart link HTML.
  * @param WC_Product $product Product.
@@ -335,7 +690,7 @@ function sscp_giftcard_loop_add_to_cart_link( $html, $product ) {
 	}
 
 	$config = sscp_get_giftcard_product_config( $product );
-	if ( $config['enabled'] && 'custom' === $config['mode'] ) {
+	if ( $config['enabled'] && sscp_giftcard_mode_is_dynamic( $config['mode'] ) ) {
 		return sprintf(
 			'<a href="%s" class="button %s">%s</a>',
 			esc_url( $product->get_permalink() ),
@@ -349,8 +704,8 @@ function sscp_giftcard_loop_add_to_cart_link( $html, $product ) {
 add_filter( 'woocommerce_loop_add_to_cart_link', 'sscp_giftcard_loop_add_to_cart_link', 10, 2 );
 
 /**
- * Custom-amount store credit products have a dynamic price, so make them
- * purchasable even when no base price is set.
+ * Customer-chosen-amount store credit products have a dynamic price, so make
+ * them purchasable even when no base price is set.
  *
  * @param bool       $purchasable Whether the product is purchasable.
  * @param WC_Product $product     Product.
@@ -362,7 +717,7 @@ function sscp_giftcard_is_purchasable( $purchasable, $product ) {
 	}
 
 	$config = sscp_get_giftcard_product_config( $product );
-	if ( $config['enabled'] && 'custom' === $config['mode'] ) {
+	if ( $config['enabled'] && sscp_giftcard_mode_is_dynamic( $config['mode'] ) ) {
 		return true;
 	}
 
@@ -371,7 +726,7 @@ function sscp_giftcard_is_purchasable( $purchasable, $product ) {
 add_filter( 'woocommerce_is_purchasable', 'sscp_giftcard_is_purchasable', 10, 2 );
 
 /**
- * Show a friendly price label for custom-amount store credit products.
+ * Show a friendly price label for customer-chosen-amount store credit products.
  *
  * @param string     $html    Price HTML.
  * @param WC_Product $product Product.
@@ -383,7 +738,11 @@ function sscp_giftcard_price_html( $html, $product ) {
 	}
 
 	$config = sscp_get_giftcard_product_config( $product );
-	if ( $config['enabled'] && 'custom' === $config['mode'] ) {
+	if ( ! $config['enabled'] ) {
+		return $html;
+	}
+
+	if ( 'custom' === $config['mode'] ) {
 		if ( $config['min'] > 0 ) {
 			/* translators: %s: minimum amount */
 			return sprintf( esc_html__( 'From %s', 'relywp-store-credit-wallet' ), wp_kses_post( sscp_format_credit( $config['min'] ) ) );
@@ -391,9 +750,267 @@ function sscp_giftcard_price_html( $html, $product ) {
 		return esc_html__( 'Choose an amount', 'relywp-store-credit-wallet' );
 	}
 
+	if ( 'preset' === $config['mode'] ) {
+		$presets = $config['presets'];
+		if ( count( $presets ) > 1 ) {
+			/* translators: 1: lowest denomination, 2: highest denomination */
+			return sprintf( esc_html__( '%1$s &ndash; %2$s', 'relywp-store-credit-wallet' ), wp_kses_post( sscp_format_credit( min( $presets ) ) ), wp_kses_post( sscp_format_credit( max( $presets ) ) ) );
+		}
+		return wp_kses_post( sscp_format_credit( reset( $presets ) ) );
+	}
+
 	return $html;
 }
 add_filter( 'woocommerce_get_price_html', 'sscp_giftcard_price_html', 10, 2 );
+
+/* -------------------------------------------------------------------------
+ * Dynamic gift-card product image
+ * ---------------------------------------------------------------------- */
+
+/**
+ * The renderer options for a product's dynamic gift-card image.
+ *
+ * @param array $config     Product configuration (with a non-null image design).
+ * @param int   $product_id Product ID, used to keep SVG ids unique per card.
+ * @return array
+ */
+function sscp_giftcard_card_render_settings( $config, $product_id ) {
+	$settings              = is_array( $config['image'] ) ? $config['image'] : sscp_giftcard_image_defaults();
+	$settings['storeName'] = get_bloginfo( 'name' );
+	$settings['showCode']  = 0;
+	$settings['uid']       = 'p' . absint( $product_id );
+
+	return $settings;
+}
+
+/**
+ * The amount printed on a product's card when the customer has not picked one:
+ * the fixed credit, the price, the minimum, or the lowest denomination.
+ *
+ * @param WC_Product $product Product.
+ * @param array      $config  Product configuration.
+ * @return string Formatted amount, or '' when there is nothing sensible to show.
+ */
+function sscp_giftcard_static_amount_text( $product, $config ) {
+	switch ( $config['mode'] ) {
+		case 'fixed':
+			$text = $config['amount'] > 0 ? sscp_format_credit_plain( $config['amount'] ) : '';
+			break;
+
+		case 'custom':
+			$text = $config['min'] > 0 ? sscp_format_credit_plain( $config['min'] ) : '';
+			break;
+
+		case 'preset':
+			$text = ! empty( $config['presets'] ) ? sscp_format_credit_plain( min( $config['presets'] ) ) : '';
+			break;
+
+		case 'price':
+		default:
+			$text = ( '' === $product->get_price() ) ? '' : wp_strip_all_tags( wc_price( wc_get_price_to_display( $product ) ) );
+			break;
+	}
+
+	return sscp_giftcard_plain_amount( $text );
+}
+
+/**
+ * Turn a stripped price string into plain text for the card renderer.
+ *
+ * wc_price() encodes the currency symbol as an entity (e.g. &#36;), which is
+ * fine in HTML but would be drawn literally inside the SVG.
+ *
+ * @param string $text Formatted amount, possibly with entities.
+ * @return string
+ */
+function sscp_giftcard_plain_amount( $text ) {
+	return trim( html_entity_decode( (string) $text, ENT_QUOTES, 'UTF-8' ) );
+}
+
+/**
+ * Build the dynamic gift-card image markup.
+ *
+ * The card itself is drawn client-side by the shared renderer (so it matches
+ * the voucher cards exactly and can follow the amount the customer types); the
+ * markup carries the design and starts as a flat card of the background colour
+ * at the right aspect ratio, so nothing jumps when the full card is drawn.
+ *
+ * @param WC_Product $product     Product.
+ * @param array      $config      Product configuration (with an image design).
+ * @param string     $amount_text Formatted amount to print.
+ * @param string     $class       Extra CSS classes.
+ * @return string
+ */
+function sscp_giftcard_dynamic_image_html( $product, $config, $amount_text, $class = '' ) {
+	sscp_giftcard_enqueue_card_assets();
+
+	$settings = sscp_giftcard_card_render_settings( $config, $product->get_id() );
+	$label    = $settings['title'] ? $settings['title'] : $product->get_name();
+	if ( '' !== $amount_text ) {
+		$label .= ' - ' . $amount_text;
+	}
+
+	$placeholder = sprintf(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="%1$s" style="display:block;width:100%%;height:auto;"><rect width="480" height="300" rx="18" fill="%2$s"/></svg>',
+		esc_attr( $label ),
+		esc_attr( $settings['bgColor'] )
+	);
+
+	return sprintf(
+		'<span class="sscp-giftcard-dynamic-image %1$s" data-sscp-product="%2$d" data-sscp-card="%3$s" data-sscp-amount="%4$s" style="display:block;width:100%%;line-height:0;">%5$s</span>',
+		esc_attr( trim( $class ) ),
+		absint( $product->get_id() ),
+		esc_attr( wp_json_encode( $settings ) ),
+		esc_attr( $amount_text ),
+		$placeholder
+	);
+}
+
+/**
+ * Whether dynamic images should replace product images in the current request.
+ *
+ * Admin screens (product list thumbnails, order screens) keep the real image:
+ * the renderer script is not loaded there.
+ *
+ * @return bool
+ */
+function sscp_giftcard_dynamic_images_active() {
+	if ( is_admin() && ! wp_doing_ajax() ) {
+		return false;
+	}
+	return sscp_giftcard_products_enabled();
+}
+
+/**
+ * Swap a product's image for its dynamic card (shop loops, related products,
+ * product blocks - anything using WC_Product::get_image()).
+ *
+ * @param string     $image   Image HTML.
+ * @param WC_Product $product Product.
+ * @return string
+ */
+function sscp_giftcard_product_get_image( $image, $product ) {
+	if ( ! sscp_giftcard_dynamic_images_active() || ! $product instanceof WC_Product ) {
+		return $image;
+	}
+
+	$config = sscp_get_giftcard_product_config( $product );
+	if ( empty( $config['image'] ) ) {
+		return $image;
+	}
+
+	return sscp_giftcard_dynamic_image_html( $product, $config, sscp_giftcard_static_amount_text( $product, $config ) );
+}
+add_filter( 'woocommerce_product_get_image', 'sscp_giftcard_product_get_image', 10, 2 );
+
+/**
+ * Themes and blocks that print a product's featured image through
+ * the_post_thumbnail() get the dynamic card too.
+ *
+ * @param string $html    Thumbnail HTML.
+ * @param int    $post_id Post ID.
+ * @return string
+ */
+function sscp_giftcard_post_thumbnail_html( $html, $post_id ) {
+	if ( ! sscp_giftcard_dynamic_images_active() || 'product' !== get_post_type( $post_id ) ) {
+		return $html;
+	}
+
+	$product = wc_get_product( $post_id );
+	$config  = sscp_get_giftcard_product_config( $product );
+	if ( empty( $config['image'] ) ) {
+		return $html;
+	}
+
+	return sscp_giftcard_dynamic_image_html( $product, $config, sscp_giftcard_static_amount_text( $product, $config ) );
+}
+add_filter( 'post_thumbnail_html', 'sscp_giftcard_post_thumbnail_html', 10, 2 );
+
+/**
+ * Replace the main image in the single product gallery with the dynamic card.
+ *
+ * Only the main image is swapped - extra gallery images stay as thumbnails.
+ *
+ * @param string $html          Gallery image HTML.
+ * @param int    $attachment_id Attachment ID (the featured image ID for the main slot, empty without one).
+ * @return string
+ */
+function sscp_giftcard_single_product_image_html( $html, $attachment_id ) {
+	global $product;
+	static $done = array();
+
+	if ( ! sscp_giftcard_dynamic_images_active() || ! $product instanceof WC_Product ) {
+		return $html;
+	}
+
+	// The main slot is rendered first with the featured image ID; gallery
+	// thumbnails follow with their own IDs (a thumbnail that repeats the featured
+	// image is left alone).
+	if ( (int) $attachment_id !== (int) $product->get_image_id() || isset( $done[ $product->get_id() ] ) ) {
+		return $html;
+	}
+
+	$config = sscp_get_giftcard_product_config( $product );
+	if ( empty( $config['image'] ) ) {
+		return $html;
+	}
+
+	$done[ $product->get_id() ] = true;
+
+	return '<div class="woocommerce-product-gallery__image sscp-giftcard-gallery-image">'
+		. sscp_giftcard_dynamic_image_html( $product, $config, sscp_giftcard_static_amount_text( $product, $config ), 'wp-post-image' )
+		. '</div>';
+}
+add_filter( 'woocommerce_single_product_image_thumbnail_html', 'sscp_giftcard_single_product_image_html', 10, 2 );
+
+/**
+ * The gallery zoom, lightbox and slider all expect a real attachment image, so
+ * switch them off on products showing a dynamic card.
+ *
+ * @param bool $enabled Whether the feature is enabled.
+ * @return bool
+ */
+function sscp_giftcard_disable_gallery_features( $enabled ) {
+	if ( ! $enabled || ! function_exists( 'is_product' ) || ! is_product() || ! sscp_giftcard_dynamic_images_active() ) {
+		return $enabled;
+	}
+
+	$config = sscp_get_giftcard_product_config( wc_get_product( get_queried_object_id() ) );
+
+	return empty( $config['image'] ) ? $enabled : false;
+}
+add_filter( 'woocommerce_single_product_zoom_enabled', 'sscp_giftcard_disable_gallery_features' );
+add_filter( 'woocommerce_single_product_photoswipe_enabled', 'sscp_giftcard_disable_gallery_features' );
+add_filter( 'woocommerce_single_product_flexslider_enabled', 'sscp_giftcard_disable_gallery_features' );
+
+/**
+ * Cart / mini-cart thumbnails show the card with the amount actually chosen.
+ *
+ * @param string $thumbnail Thumbnail HTML.
+ * @param array  $cart_item Cart item.
+ * @return string
+ */
+function sscp_giftcard_cart_item_thumbnail( $thumbnail, $cart_item ) {
+	if ( empty( $cart_item['sscp_giftcard'] ) || empty( $cart_item['data'] ) || ! sscp_giftcard_dynamic_images_active() ) {
+		return $thumbnail;
+	}
+
+	$product = $cart_item['data'];
+	$config  = sscp_get_giftcard_product_config( $product );
+	if ( empty( $config['image'] ) ) {
+		return $thumbnail;
+	}
+
+	if ( isset( $cart_item['sscp_giftcard_custom'] ) && (float) $cart_item['sscp_giftcard_custom'] > 0 ) {
+		// Chosen amounts are already in the active currency.
+		$amount_text = sscp_giftcard_plain_amount( wp_strip_all_tags( sscp_format_credit( (float) $cart_item['sscp_giftcard_custom'], array(), false ) ) );
+	} else {
+		$amount_text = sscp_giftcard_static_amount_text( $product, $config );
+	}
+
+	return sscp_giftcard_dynamic_image_html( $product, $config, $amount_text );
+}
+add_filter( 'woocommerce_cart_item_thumbnail', 'sscp_giftcard_cart_item_thumbnail', 10, 2 );
 
 /* -------------------------------------------------------------------------
  * Cart: validation, item data, pricing, display
@@ -427,6 +1044,23 @@ function sscp_giftcard_validate_add_to_cart( $passed, $product_id, $quantity ) {
 
 		if ( $amount <= 0 || ( $min_check > 0 && $amount < $min_check ) || ( $max_check > 0 && $amount > $max_check ) ) {
 			wc_add_notice( __( 'Please enter a valid store credit amount.', 'relywp-store-credit-wallet' ), 'error' );
+			return false;
+		}
+	}
+
+	if ( 'preset' === $config['mode'] ) {
+		$amount = isset( $_POST['sscp_giftcard_amount'] ) ? round( (float) sanitize_text_field( wp_unslash( $_POST['sscp_giftcard_amount'] ) ), 2 ) : 0;
+		$valid  = false;
+
+		foreach ( sscp_giftcard_preset_choices( $config ) as $choice ) {
+			if ( abs( $choice['amount'] - $amount ) < 0.005 ) {
+				$valid = true;
+				break;
+			}
+		}
+
+		if ( ! $valid ) {
+			wc_add_notice( __( 'Please choose one of the available store credit amounts.', 'relywp-store-credit-wallet' ), 'error' );
 			return false;
 		}
 	}
@@ -466,7 +1100,7 @@ function sscp_giftcard_add_cart_item_data( $cart_item_data, $product_id, $variat
 	$unique                          = false;
 
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- Standard WooCommerce add-to-cart form; values are sanitized.
-	if ( 'custom' === $config['mode'] && isset( $_POST['sscp_giftcard_amount'] ) ) {
+	if ( sscp_giftcard_mode_is_dynamic( $config['mode'] ) && isset( $_POST['sscp_giftcard_amount'] ) ) {
 		$cart_item_data['sscp_giftcard_custom'] = round( (float) sanitize_text_field( wp_unslash( $_POST['sscp_giftcard_amount'] ) ), 2 );
 		$unique                                 = true;
 	}
@@ -497,7 +1131,7 @@ function sscp_giftcard_add_cart_item_data( $cart_item_data, $product_id, $variat
 add_filter( 'woocommerce_add_cart_item_data', 'sscp_giftcard_add_cart_item_data', 10, 3 );
 
 /**
- * Apply the customer-entered amount as the price for custom store credit items.
+ * Apply the customer-chosen amount as the price for custom / preset store credit items.
  *
  * @param WC_Cart $cart Cart object.
  */
@@ -576,7 +1210,7 @@ function sscp_giftcard_add_order_item_meta( $item, $cart_item_key, $values ) {
 
 	// Record the currency the credit value is denominated in so it can be
 	// converted to base at award time. Fixed amounts are configured in the base
-	// currency; price/custom amounts follow the active (display) currency.
+	// currency; price/custom/preset amounts follow the active (display) currency.
 	$currency = ( 'fixed' === $config['mode'] )
 		? sscp_mc_get_base_currency()
 		: sscp_mc_get_active_currency();
@@ -1177,18 +1811,61 @@ add_filter( 'sscp_cart_credit_purchase_total', 'sscp_giftcard_credit_purchase_to
  * ---------------------------------------------------------------------- */
 
 /**
- * Add the "Store Credit" product-data tab.
+ * Whether the product being edited is a legacy (pre-product-type) store credit
+ * product: flagged from the old tab but not of the dedicated type. Only
+ * variable products can still be in this state after migration.
+ *
+ * @return bool
+ */
+function sscp_giftcard_editing_legacy_product() {
+	global $post;
+
+	if ( ! $post instanceof WP_Post || 'product' !== $post->post_type || ! class_exists( 'WC_Product_Factory' ) ) {
+		return false;
+	}
+
+	return 'yes' === get_post_meta( $post->ID, '_sscp_is_giftcard', true )
+		&& sscp_giftcard_product_type() !== WC_Product_Factory::get_product_type( $post->ID );
+}
+
+/**
+ * Add the "Store Credit" product-data tab and trim the others for the type.
+ *
+ * Store credit is virtual and single-line, so shipping, attributes and linked
+ * products have nothing to configure; general (price), inventory (SKU, stock)
+ * and advanced (purchase note) stay.
  *
  * @param array $tabs Product data tabs.
  * @return array
  */
 function sscp_giftcard_product_data_tab( $tabs ) {
+	$type = sscp_giftcard_product_type();
+
 	$tabs['sscp_giftcard'] = array(
 		'label'    => __( 'Store Credit', 'relywp-store-credit-wallet' ),
 		'target'   => 'sscp_giftcard_product_data',
-		'class'    => array( 'sscp_giftcard_options' ),
-		'priority' => 65,
+		'class'    => array( 'show_if_' . $type, 'sscp_giftcard_options' ),
+		'priority' => 15,
 	);
+
+	foreach ( array( 'shipping', 'linked_product', 'attribute' ) as $key ) {
+		if ( isset( $tabs[ $key ] ) ) {
+			$tabs[ $key ]['class'][] = 'hide_if_' . $type;
+		}
+	}
+	if ( isset( $tabs['inventory'] ) ) {
+		$tabs['inventory']['class'][] = 'show_if_' . $type;
+	}
+
+	if ( sscp_giftcard_editing_legacy_product() ) {
+		$tabs['sscp_giftcard_legacy'] = array(
+			'label'    => __( 'Store Credit', 'relywp-store-credit-wallet' ),
+			'target'   => 'sscp_giftcard_legacy_product_data',
+			'class'    => array( 'hide_if_' . $type, 'sscp_giftcard_options' ),
+			'priority' => 65,
+		);
+	}
+
 	return $tabs;
 }
 add_filter( 'woocommerce_product_data_tabs', 'sscp_giftcard_product_data_tab' );
@@ -1197,31 +1874,51 @@ add_filter( 'woocommerce_product_data_tabs', 'sscp_giftcard_product_data_tab' );
  * Render the "Store Credit" product-data panel.
  */
 function sscp_giftcard_product_data_panel() {
-	$symbol = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '';
+	global $post;
+
+	$symbol     = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '';
+	$product_id = $post instanceof WP_Post ? (int) $post->ID : 0;
+	$mode_meta  = $product_id ? get_post_meta( $product_id, '_sscp_giftcard_amount_mode', true ) : '';
+	$is_new     = '' === $mode_meta;
+
+	// A fresh product starts as a "choose your own amount" gift card, the most
+	// common setup; existing products keep whatever they have.
+	$mode = in_array( $mode_meta, sscp_giftcard_amount_modes(), true ) ? $mode_meta : ( $is_new ? 'custom' : 'price' );
+
+	$image_meta    = $product_id ? get_post_meta( $product_id, '_sscp_giftcard_image', true ) : '';
+	$image_enabled = $product_id && 'yes' === get_post_meta( $product_id, '_sscp_giftcard_image_enabled', true );
+	// New products copy the voucher gift-card design as their starting point.
+	$image = sscp_giftcard_normalize_image_settings( is_array( $image_meta ) ? $image_meta : array() );
+
+	$mode_help = array(
+		'price'  => __( 'The customer receives credit equal to the price set on the General tab.', 'relywp-store-credit-wallet' ),
+		'fixed'  => __( 'Charge the price set on the General tab and grant a fixed credit amount, e.g. pay 90 and receive 100 of credit.', 'relywp-store-credit-wallet' ),
+		'custom' => __( 'The customer types the amount they want and pays exactly that. The price on the General tab is not used.', 'relywp-store-credit-wallet' ),
+		'preset' => __( 'The customer picks one of the denominations below and pays exactly that. The price on the General tab is not used.', 'relywp-store-credit-wallet' ),
+	);
 	?>
 	<div id="sscp_giftcard_product_data" class="panel woocommerce_options_panel hidden">
-		<div class="options_group">
-			<?php
-			woocommerce_wp_checkbox( array(
-				'id'          => '_sscp_is_giftcard',
-				'label'       => __( 'Store credit product', 'relywp-store-credit-wallet' ),
-				'description' => __( 'Sell this product as store credit / a gift card. When the order is paid, the buyer (or a recipient) receives store credit.', 'relywp-store-credit-wallet' ),
-			) );
-			?>
-		</div>
-		<div class="options_group sscp-giftcard-options">
+		<div class="options_group show_if_<?php echo esc_attr( sscp_giftcard_product_type() ); ?>">
 			<?php
 			woocommerce_wp_select( array(
-				'id'          => '_sscp_giftcard_amount_mode',
-				'label'       => __( 'Credit amount', 'relywp-store-credit-wallet' ),
-				'options'     => array(
+				'id'      => '_sscp_giftcard_amount_mode',
+				'label'   => __( 'Credit amount', 'relywp-store-credit-wallet' ),
+				'value'   => $mode,
+				'options' => array(
+					'custom' => __( 'Let the customer choose the amount', 'relywp-store-credit-wallet' ),
+					'preset' => __( 'Fixed denominations (customer picks one)', 'relywp-store-credit-wallet' ),
 					'price'  => __( 'Equal to the price paid', 'relywp-store-credit-wallet' ),
 					'fixed'  => __( 'A fixed credit amount', 'relywp-store-credit-wallet' ),
-					'custom' => __( 'Let the customer choose (simple products)', 'relywp-store-credit-wallet' ),
 				),
-				'desc_tip'    => true,
-				'description' => __( 'How much store credit this product grants. "Equal to the price paid" suits variable products with different denominations.', 'relywp-store-credit-wallet' ),
 			) );
+
+			foreach ( $mode_help as $help_mode => $help ) {
+				printf(
+					'<p class="form-field sscp-giftcard-mode-help" data-mode="%1$s"><label>&nbsp;</label><span class="description">%2$s</span></p>',
+					esc_attr( $help_mode ),
+					esc_html( $help )
+				);
+			}
 
 			woocommerce_wp_text_input( array(
 				'id'            => '_sscp_giftcard_amount',
@@ -1234,6 +1931,18 @@ function sscp_giftcard_product_data_panel() {
 				'wrapper_class' => 'sscp-giftcard-field-fixed',
 				'desc_tip'      => true,
 				'description'   => __( 'The credit granted per item, regardless of the price paid.', 'relywp-store-credit-wallet' ),
+			) );
+
+			woocommerce_wp_text_input( array(
+				'id'            => '_sscp_giftcard_presets',
+				'label'         => sprintf(
+					/* translators: %s: currency symbol */
+					__( 'Denominations (%s)', 'relywp-store-credit-wallet' ),
+					$symbol
+				),
+				'wrapper_class' => 'sscp-giftcard-field-preset',
+				'placeholder'   => '25, 50, 100',
+				'description'   => __( 'Comma-separated amounts the customer can pick from.', 'relywp-store-credit-wallet' ),
 			) );
 
 			woocommerce_wp_text_input( array(
@@ -1275,10 +1984,293 @@ function sscp_giftcard_product_data_panel() {
 			) );
 			?>
 		</div>
+
+		<div class="options_group show_if_<?php echo esc_attr( sscp_giftcard_product_type() ); ?> sscp-giftcard-image-group">
+			<?php
+			woocommerce_wp_checkbox( array(
+				'id'          => '_sscp_giftcard_image_enabled',
+				'label'       => __( 'Dynamic product image', 'relywp-store-credit-wallet' ),
+				'value'       => $image_enabled ? 'yes' : 'no',
+				'description' => __( 'Replace the featured image with a gift-card image that shows the credit amount and updates as the customer changes it.', 'relywp-store-credit-wallet' ),
+			) );
+			?>
+			<div class="sscp-giftcard-image-builder">
+				<?php sscp_giftcard_image_builder( $image ); ?>
+			</div>
+		</div>
 	</div>
 	<?php
 }
 add_action( 'woocommerce_product_data_panels', 'sscp_giftcard_product_data_panel' );
+
+/**
+ * Render the dynamic-image design builder with its live preview.
+ *
+ * The layout and field markup mirror the "Voucher Gift Card Image" builder on
+ * the settings screen (same stylesheet); the fields post as
+ * _sscp_giftcard_image[key] and carry data-card-key for the preview script.
+ *
+ * @param array $image Normalised design.
+ */
+function sscp_giftcard_image_builder( $image ) {
+	?>
+	<div class="sscp-card-builder">
+		<div class="sscp-card-builder-controls">
+
+			<div class="sscp-card-row">
+				<?php sscp_giftcard_builder_select( 'template', __( 'Template:', 'relywp-store-credit-wallet' ), $image['template'], sscp_get_select_options( 'voucher_card_template' ) ); ?>
+				<?php sscp_giftcard_builder_text( 'title', __( 'Card title:', 'relywp-store-credit-wallet' ), $image['title'] ); ?>
+			</div>
+			<div class="sscp-card-row">
+				<?php sscp_giftcard_builder_toggle( 'showTitle', __( 'Show the card title', 'relywp-store-credit-wallet' ), $image['showTitle'] ); ?>
+				<?php sscp_giftcard_builder_toggle( 'showStore', __( 'Show your store name', 'relywp-store-credit-wallet' ), $image['showStore'] ); ?>
+			</div>
+
+			<hr />
+
+			<div class="sscp-card-row">
+				<?php sscp_giftcard_builder_image( 'logo', __( 'Logo image:', 'relywp-store-credit-wallet' ), $image['logo'], '' ); ?>
+				<?php sscp_giftcard_builder_select( 'logoPos', __( 'Logo position:', 'relywp-store-credit-wallet' ), $image['logoPos'], sscp_get_select_options( 'voucher_card_logo_pos' ) ); ?>
+			</div>
+
+			<hr />
+
+			<?php sscp_giftcard_builder_select( 'bgType', __( 'Background type:', 'relywp-store-credit-wallet' ), $image['bgType'], sscp_get_select_options( 'voucher_card_bg_type' ) ); ?>
+
+			<div class="sscp-card-row">
+				<div class="sscp-card-bg-field" data-bg-show="solid gradient pattern">
+					<?php sscp_giftcard_builder_color( 'bgColor', __( 'Background color:', 'relywp-store-credit-wallet' ), $image['bgColor'] ); ?>
+				</div>
+				<div class="sscp-card-bg-field" data-bg-show="gradient">
+					<?php sscp_giftcard_builder_color( 'bgColor2', __( 'Gradient end color:', 'relywp-store-credit-wallet' ), $image['bgColor2'] ); ?>
+				</div>
+			</div>
+			<div class="sscp-card-bg-field" data-bg-show="pattern">
+				<?php sscp_giftcard_builder_select( 'pattern', __( 'Pattern:', 'relywp-store-credit-wallet' ), $image['pattern'], sscp_get_select_options( 'voucher_card_pattern' ) ); ?>
+			</div>
+			<div class="sscp-card-bg-field" data-bg-show="image">
+				<?php sscp_giftcard_builder_image( 'bgImage', __( 'Background image:', 'relywp-store-credit-wallet' ), $image['bgImage'], __( 'Scaled to cover the whole card.', 'relywp-store-credit-wallet' ) ); ?>
+			</div>
+
+			<hr />
+
+			<div class="sscp-card-row">
+				<?php sscp_giftcard_builder_color( 'textColor', __( 'Text color:', 'relywp-store-credit-wallet' ), $image['textColor'] ); ?>
+				<?php sscp_giftcard_builder_color( 'accentColor', __( 'Accent color:', 'relywp-store-credit-wallet' ), $image['accentColor'] ); ?>
+			</div>
+
+			<hr />
+
+			<div class="sscp-card-row">
+				<?php sscp_giftcard_builder_select( 'amountPos', __( 'Amount position:', 'relywp-store-credit-wallet' ), $image['amountPos'], sscp_get_select_options( 'voucher_card_amount_pos' ) ); ?>
+				<?php sscp_giftcard_builder_number( 'amountSize', __( 'Amount text size:', 'relywp-store-credit-wallet' ), $image['amountSize'], 4, 30, __( '% of card', 'relywp-store-credit-wallet' ) ); ?>
+			</div>
+		</div>
+
+		<div class="sscp-card-builder-preview">
+			<div class="sscp-card-preview-sticky">
+				<span class="sscp-card-preview-label"><?php esc_html_e( 'Live preview', 'relywp-store-credit-wallet' ); ?></span>
+				<div id="sscp-giftcard-image-preview" class="sscp-voucher-card-canvas"></div>
+				<p class="description"><?php esc_html_e( 'The amount on the card follows what the customer chooses on the product page.', 'relywp-store-credit-wallet' ); ?></p>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * Builder field: select.
+ *
+ * @param string $key     Design key.
+ * @param string $label   Label.
+ * @param string $value   Current value.
+ * @param array  $choices value => label.
+ */
+function sscp_giftcard_builder_select( $key, $label, $value, $choices ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p>
+		<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+		<select name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" data-card-key="<?php echo esc_attr( $key ); ?>">
+			<?php foreach ( $choices as $choice => $text ) : ?>
+				<option value="<?php echo esc_attr( $choice ); ?>" <?php selected( $value, $choice ); ?>><?php echo esc_html( $text ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	</p>
+	<?php
+}
+
+/**
+ * Builder field: text.
+ *
+ * @param string $key   Design key.
+ * @param string $label Label.
+ * @param string $value Current value.
+ */
+function sscp_giftcard_builder_text( $key, $label, $value ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p>
+		<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+		<input type="text" name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $value ); ?>" class="regular-text" data-card-key="<?php echo esc_attr( $key ); ?>" />
+	</p>
+	<?php
+}
+
+/**
+ * Builder field: checkbox.
+ *
+ * @param string $key     Design key.
+ * @param string $label   Label.
+ * @param int    $checked Whether checked.
+ */
+function sscp_giftcard_builder_toggle( $key, $label, $checked ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p class="sscp-card-toggle">
+		<label for="<?php echo esc_attr( $id ); ?>">
+			<input type="checkbox" name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" value="1" <?php checked( ! empty( $checked ) ); ?> data-card-key="<?php echo esc_attr( $key ); ?>" />
+			<?php echo esc_html( $label ); ?>
+		</label>
+	</p>
+	<?php
+}
+
+/**
+ * Builder field: colour picker.
+ *
+ * @param string $key   Design key.
+ * @param string $label Label.
+ * @param string $value Current value.
+ */
+function sscp_giftcard_builder_color( $key, $label, $value ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p>
+		<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+		<input type="text" name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $value ); ?>" data-default-color="<?php echo esc_attr( $value ); ?>" class="sscp-color-field" data-card-key="<?php echo esc_attr( $key ); ?>" />
+	</p>
+	<?php
+}
+
+/**
+ * Builder field: image picker (URL + media library button).
+ *
+ * @param string $key   Design key.
+ * @param string $label Label.
+ * @param string $value Current value.
+ * @param string $desc  Optional description.
+ */
+function sscp_giftcard_builder_image( $key, $label, $value, $desc = '' ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p class="sscp-field-image">
+		<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label><br />
+		<span class="sscp-image-controls">
+			<input type="text" name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $value ); ?>" class="regular-text sscp-image-url" placeholder="https://…" data-card-key="<?php echo esc_attr( $key ); ?>" />
+			<button type="button" class="button sscp-image-select"><?php esc_html_e( 'Select image', 'relywp-store-credit-wallet' ); ?></button>
+			<button type="button" class="button-link sscp-image-clear"><?php esc_html_e( 'Clear', 'relywp-store-credit-wallet' ); ?></button>
+		</span>
+		<?php if ( $desc ) : ?><small class="description"><?php echo esc_html( $desc ); ?></small><?php endif; ?>
+	</p>
+	<?php
+}
+
+/**
+ * Builder field: number.
+ *
+ * @param string $key    Design key.
+ * @param string $label  Label.
+ * @param int    $value  Current value.
+ * @param int    $min    Minimum.
+ * @param int    $max    Maximum.
+ * @param string $suffix Suffix text.
+ */
+function sscp_giftcard_builder_number( $key, $label, $value, $min, $max, $suffix = '' ) {
+	$id = 'sscp-gc-img-' . sanitize_html_class( $key );
+	?>
+	<p>
+		<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+		<input type="number" name="_sscp_giftcard_image[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $value ); ?>" step="1" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" class="small-text" data-card-key="<?php echo esc_attr( $key ); ?>" />
+		<?php echo $suffix ? ' ' . esc_html( $suffix ) : ''; ?>
+	</p>
+	<?php
+}
+
+/**
+ * Render the legacy "Store Credit" panel for products flagged before the
+ * product type existed (variable products with denominations as variations).
+ */
+function sscp_giftcard_legacy_product_data_panel() {
+	if ( ! sscp_giftcard_editing_legacy_product() ) {
+		return;
+	}
+
+	global $post;
+	$symbol = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '';
+	$mode   = get_post_meta( $post->ID, '_sscp_giftcard_amount_mode', true );
+	$mode   = in_array( $mode, array( 'price', 'fixed' ), true ) ? $mode : 'price';
+	?>
+	<div id="sscp_giftcard_legacy_product_data" class="panel woocommerce_options_panel hidden">
+		<input type="hidden" name="_sscp_giftcard_legacy" value="1" />
+		<div class="options_group">
+			<p class="form-field">
+				<label>&nbsp;</label>
+				<span class="description"><?php esc_html_e( 'This product was set up as store credit before the "Store credit / gift card" product type existed. It keeps working as it is; new store credit products should use the product type instead.', 'relywp-store-credit-wallet' ); ?></span>
+			</p>
+			<?php
+			woocommerce_wp_checkbox( array(
+				'id'          => '_sscp_giftcard_legacy_enabled',
+				'label'       => __( 'Store credit product', 'relywp-store-credit-wallet' ),
+				'value'       => 'yes',
+				'description' => __( 'Sell this product as store credit / a gift card. Untick to make it an ordinary product again.', 'relywp-store-credit-wallet' ),
+			) );
+			?>
+		</div>
+		<div class="options_group sscp-giftcard-legacy-options">
+			<?php
+			woocommerce_wp_select( array(
+				'id'      => '_sscp_giftcard_legacy_mode',
+				'label'   => __( 'Credit amount', 'relywp-store-credit-wallet' ),
+				'value'   => $mode,
+				'options' => array(
+					'price' => __( 'Equal to the price paid', 'relywp-store-credit-wallet' ),
+					'fixed' => __( 'A fixed credit amount', 'relywp-store-credit-wallet' ),
+				),
+			) );
+
+			woocommerce_wp_text_input( array(
+				'id'            => '_sscp_giftcard_legacy_amount',
+				'label'         => sprintf(
+					/* translators: %s: currency symbol */
+					__( 'Fixed credit amount (%s)', 'relywp-store-credit-wallet' ),
+					$symbol
+				),
+				'value'         => get_post_meta( $post->ID, '_sscp_giftcard_amount', true ),
+				'data_type'     => 'price',
+				'wrapper_class' => 'sscp-giftcard-legacy-field-fixed',
+				'desc_tip'      => true,
+				'description'   => __( 'The credit granted per item, regardless of the price paid.', 'relywp-store-credit-wallet' ),
+			) );
+
+			woocommerce_wp_select( array(
+				'id'          => '_sscp_giftcard_legacy_delivery',
+				'label'       => __( 'Deliver as', 'relywp-store-credit-wallet' ),
+				'value'       => get_post_meta( $post->ID, '_sscp_giftcard_delivery', true ),
+				'options'     => array(
+					'default' => __( 'Use global default', 'relywp-store-credit-wallet' ),
+					'account' => __( 'Account balance', 'relywp-store-credit-wallet' ),
+					'voucher' => __( 'Credit voucher', 'relywp-store-credit-wallet' ),
+				),
+				'desc_tip'    => true,
+				'description' => __( 'How the credit is delivered when the buyer keeps it. Gifts sent to a recipient are always delivered as a voucher.', 'relywp-store-credit-wallet' ),
+			) );
+			?>
+		</div>
+	</div>
+	<?php
+}
+add_action( 'woocommerce_product_data_panels', 'sscp_giftcard_legacy_product_data_panel' );
 
 /**
  * Save the store credit product fields.
@@ -1286,42 +2278,89 @@ add_action( 'woocommerce_product_data_panels', 'sscp_giftcard_product_data_panel
  * @param WC_Product $product Product being saved.
  */
 function sscp_giftcard_save_product_fields( $product ) {
-	// The mode select is always present when our panel was rendered; use it to
-	// detect our form so programmatic saves (e.g. REST) don't clear the meta.
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the product editor nonce before this hook runs.
-	if ( ! isset( $_POST['_sscp_giftcard_amount_mode'] ) ) {
+
+	if ( $product->is_type( sscp_giftcard_product_type() ) ) {
+		// Store credit is always digital.
+		$product->set_virtual( true );
+		$product->update_meta_data( '_sscp_is_giftcard', 'yes' );
+
+		// The mode select is always present when our panel was rendered; use it to
+		// detect our form so programmatic saves don't clear the meta.
+		if ( ! isset( $_POST['_sscp_giftcard_amount_mode'] ) ) {
+			return;
+		}
+
+		$mode = sanitize_key( wp_unslash( $_POST['_sscp_giftcard_amount_mode'] ) );
+		if ( ! in_array( $mode, sscp_giftcard_amount_modes(), true ) ) {
+			$mode = 'custom';
+		}
+		$product->update_meta_data( '_sscp_giftcard_amount_mode', $mode );
+
+		$amount = isset( $_POST['_sscp_giftcard_amount'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_amount'] ) ) ) : '';
+		$product->update_meta_data( '_sscp_giftcard_amount', $amount );
+
+		$min = isset( $_POST['_sscp_giftcard_min'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_min'] ) ) ) : '';
+		$product->update_meta_data( '_sscp_giftcard_min', $min );
+
+		$max = isset( $_POST['_sscp_giftcard_max'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_max'] ) ) ) : '';
+		$product->update_meta_data( '_sscp_giftcard_max', $max );
+
+		$presets = isset( $_POST['_sscp_giftcard_presets'] ) ? sscp_giftcard_parse_presets( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_presets'] ) ) ) : array();
+		$product->update_meta_data( '_sscp_giftcard_presets', implode( ', ', array_map( 'sscp_format_amount_input', $presets ) ) );
+
+		$delivery = isset( $_POST['_sscp_giftcard_delivery'] ) ? sanitize_key( wp_unslash( $_POST['_sscp_giftcard_delivery'] ) ) : 'default';
+		if ( ! in_array( $delivery, array( 'default', 'account', 'voucher' ), true ) ) {
+			$delivery = 'default';
+		}
+		$product->update_meta_data( '_sscp_giftcard_delivery', $delivery );
+
+		$product->update_meta_data( '_sscp_giftcard_image_enabled', isset( $_POST['_sscp_giftcard_image_enabled'] ) ? 'yes' : 'no' );
+
+		if ( isset( $_POST['_sscp_giftcard_image'] ) && is_array( $_POST['_sscp_giftcard_image'] ) ) {
+			// Unchecked boxes are not posted; normalise() treats missing keys as
+			// "use the default", so pin them to off explicitly first.
+			$raw              = wp_unslash( $_POST['_sscp_giftcard_image'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised field-by-field in sscp_giftcard_normalize_image_settings().
+			$raw['showTitle'] = empty( $raw['showTitle'] ) ? 0 : 1;
+			$raw['showStore'] = empty( $raw['showStore'] ) ? 0 : 1;
+			$product->update_meta_data( '_sscp_giftcard_image', sscp_giftcard_normalize_image_settings( $raw ) );
+		}
+
 		return;
 	}
 
-	$is = ( isset( $_POST['_sscp_is_giftcard'] ) && 'yes' === $_POST['_sscp_is_giftcard'] ) ? 'yes' : 'no';
-	$product->update_meta_data( '_sscp_is_giftcard', $is );
+	// Legacy (pre-type) store credit product: the old fields, namespaced.
+	if ( isset( $_POST['_sscp_giftcard_legacy'] ) ) {
+		$is = isset( $_POST['_sscp_giftcard_legacy_enabled'] ) ? 'yes' : 'no';
+		$product->update_meta_data( '_sscp_is_giftcard', $is );
 
-	$mode = sanitize_key( wp_unslash( $_POST['_sscp_giftcard_amount_mode'] ) );
-	if ( ! in_array( $mode, array( 'price', 'fixed', 'custom' ), true ) ) {
-		$mode = 'price';
+		$mode = isset( $_POST['_sscp_giftcard_legacy_mode'] ) ? sanitize_key( wp_unslash( $_POST['_sscp_giftcard_legacy_mode'] ) ) : 'price';
+		$product->update_meta_data( '_sscp_giftcard_amount_mode', in_array( $mode, array( 'price', 'fixed' ), true ) ? $mode : 'price' );
+
+		$amount = isset( $_POST['_sscp_giftcard_legacy_amount'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_legacy_amount'] ) ) ) : '';
+		$product->update_meta_data( '_sscp_giftcard_amount', $amount );
+
+		$delivery = isset( $_POST['_sscp_giftcard_legacy_delivery'] ) ? sanitize_key( wp_unslash( $_POST['_sscp_giftcard_legacy_delivery'] ) ) : 'default';
+		if ( ! in_array( $delivery, array( 'default', 'account', 'voucher' ), true ) ) {
+			$delivery = 'default';
+		}
+		$product->update_meta_data( '_sscp_giftcard_delivery', $delivery );
+
+		return;
 	}
-	$product->update_meta_data( '_sscp_giftcard_amount_mode', $mode );
 
-	$amount = isset( $_POST['_sscp_giftcard_amount'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_amount'] ) ) ) : '';
-	$product->update_meta_data( '_sscp_giftcard_amount', $amount );
-
-	$min = isset( $_POST['_sscp_giftcard_min'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_min'] ) ) ) : '';
-	$product->update_meta_data( '_sscp_giftcard_min', $min );
-
-	$max = isset( $_POST['_sscp_giftcard_max'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sscp_giftcard_max'] ) ) ) : '';
-	$product->update_meta_data( '_sscp_giftcard_max', $max );
-
-	$delivery = isset( $_POST['_sscp_giftcard_delivery'] ) ? sanitize_key( wp_unslash( $_POST['_sscp_giftcard_delivery'] ) ) : 'default';
-	if ( ! in_array( $delivery, array( 'default', 'account', 'voucher' ), true ) ) {
-		$delivery = 'default';
+	// The product was switched away from the store credit type: it is an ordinary
+	// product now, so drop the flag that would keep awarding credit.
+	if ( 'yes' === $product->get_meta( '_sscp_is_giftcard' ) ) {
+		$product->update_meta_data( '_sscp_is_giftcard', 'no' );
 	}
-	$product->update_meta_data( '_sscp_giftcard_delivery', $delivery );
 	// phpcs:enable WordPress.Security.NonceVerification.Missing
 }
 add_action( 'woocommerce_admin_process_product_object', 'sscp_giftcard_save_product_fields' );
 
 /**
- * Enqueue the product-editor script + tab icon on the product edit screen.
+ * Enqueue the product-editor script, builder styles and tab icon on the product
+ * edit screen.
  *
  * @param string $hook Current admin hook suffix.
  */
@@ -1335,13 +2374,32 @@ function sscp_giftcard_admin_assets( $hook ) {
 		return;
 	}
 
+	// The image builder uses the colour picker and the media library.
+	wp_enqueue_style( 'wp-color-picker' );
+	wp_enqueue_script( 'wp-color-picker' );
+	wp_enqueue_media();
+
+	wp_enqueue_style( 'sscp-admin-card-builder', SSCP_PLUGIN_URL . 'assets/css/admin-card-builder.css', array(), SSCP_VERSION );
+
+	wp_enqueue_script( 'sscp-voucher-card', SSCP_PLUGIN_URL . 'assets/js/voucher-card.js', array(), SSCP_VERSION, true );
 	wp_enqueue_script(
 		'sscp-admin-giftcard-product',
 		SSCP_PLUGIN_URL . 'assets/js/admin-giftcard-product.js',
-		array( 'jquery' ),
+		array( 'jquery', 'wp-color-picker', 'sscp-voucher-card' ),
 		SSCP_VERSION,
 		true
 	);
+
+	wp_localize_script( 'sscp-admin-giftcard-product', 'sscpGiftcardAdmin', array(
+		'type'         => sscp_giftcard_product_type(),
+		'storeName'    => get_bloginfo( 'name' ),
+		'currency'     => sscp_giftcard_currency_js_config(),
+		'sampleAmount' => 25,
+		'i18n'         => array(
+			'selectImage' => __( 'Select or upload an image', 'relywp-store-credit-wallet' ),
+			'useImage'    => __( 'Use this image', 'relywp-store-credit-wallet' ),
+		),
+	) );
 
 	// Give the product-data tab a dashicon.
 	if ( wp_style_is( 'woocommerce_admin_styles', 'enqueued' ) || wp_style_is( 'woocommerce_admin_styles', 'registered' ) ) {
@@ -1356,9 +2414,9 @@ add_action( 'admin_enqueue_scripts', 'sscp_giftcard_admin_assets' );
 /**
  * AJAX: create a store credit product from the settings-page quick generator.
  *
- * Builds a simple, virtual WooCommerce product pre-configured as a store credit
- * product and saves it as a draft, then returns its edit link so the merchant
- * can finish it (image, description) and publish.
+ * Builds a store credit product pre-configured from the form and saves it as
+ * a draft, then returns its edit link so the merchant can finish it
+ * (description, image) and publish.
  */
 function sscp_ajax_create_giftcard_product() {
 	check_ajax_referer( 'sscp_admin_nonce', 'nonce' );
@@ -1367,7 +2425,8 @@ function sscp_ajax_create_giftcard_product() {
 		wp_send_json_error( array( 'message' => __( 'You do not have permission to create products.', 'relywp-store-credit-wallet' ) ) );
 	}
 
-	if ( ! class_exists( 'WC_Product_Simple' ) ) {
+	sscp_giftcard_load_product_class();
+	if ( ! class_exists( 'WC_Product_SSCP_Giftcard' ) ) {
 		wp_send_json_error( array( 'message' => __( 'WooCommerce must be active to create products.', 'relywp-store-credit-wallet' ) ) );
 	}
 
@@ -1377,14 +2436,16 @@ function sscp_ajax_create_giftcard_product() {
 	}
 
 	$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'custom';
-	if ( ! in_array( $mode, array( 'price', 'fixed', 'custom' ), true ) ) {
+	if ( ! in_array( $mode, sscp_giftcard_amount_modes(), true ) ) {
 		$mode = 'custom';
 	}
 
-	$price  = isset( $_POST['price'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['price'] ) ) ) : '';
-	$amount = isset( $_POST['amount'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['amount'] ) ) ) : '';
-	$min    = isset( $_POST['min'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['min'] ) ) ) : '';
-	$max    = isset( $_POST['max'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['max'] ) ) ) : '';
+	$price   = isset( $_POST['price'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['price'] ) ) ) : '';
+	$amount  = isset( $_POST['amount'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['amount'] ) ) ) : '';
+	$min     = isset( $_POST['min'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['min'] ) ) ) : '';
+	$max     = isset( $_POST['max'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['max'] ) ) ) : '';
+	$presets = isset( $_POST['presets'] ) ? sscp_giftcard_parse_presets( sanitize_text_field( wp_unslash( $_POST['presets'] ) ) ) : array();
+	$image   = ! empty( $_POST['image'] );
 
 	$delivery = isset( $_POST['delivery'] ) ? sanitize_key( wp_unslash( $_POST['delivery'] ) ) : 'default';
 	if ( ! in_array( $delivery, array( 'default', 'account', 'voucher' ), true ) ) {
@@ -1392,7 +2453,8 @@ function sscp_ajax_create_giftcard_product() {
 	}
 
 	// Per-mode validation: price/fixed need something to charge, custom needs a
-	// sane range. Everything else falls back to a usable default.
+	// sane range, preset needs denominations. Everything else falls back to a
+	// usable default.
 	if ( ( 'price' === $mode || 'fixed' === $mode ) && ( '' === $price || (float) $price <= 0 ) ) {
 		wp_send_json_error( array( 'message' => __( 'Please enter a price greater than zero.', 'relywp-store-credit-wallet' ) ) );
 	}
@@ -1402,8 +2464,11 @@ function sscp_ajax_create_giftcard_product() {
 	if ( 'custom' === $mode && '' !== $min && '' !== $max && (float) $max > 0 && (float) $min > (float) $max ) {
 		wp_send_json_error( array( 'message' => __( 'The minimum amount cannot be greater than the maximum.', 'relywp-store-credit-wallet' ) ) );
 	}
+	if ( 'preset' === $mode && empty( $presets ) ) {
+		wp_send_json_error( array( 'message' => __( 'Please enter at least one denomination, e.g. 25, 50, 100.', 'relywp-store-credit-wallet' ) ) );
+	}
 
-	$product = new WC_Product_Simple();
+	$product = new WC_Product_SSCP_Giftcard();
 	$product->set_name( $name );
 	$product->set_status( 'draft' );
 	$product->set_virtual( true );
@@ -1418,7 +2483,11 @@ function sscp_ajax_create_giftcard_product() {
 	$product->update_meta_data( '_sscp_giftcard_amount', ( 'fixed' === $mode ) ? $amount : '' );
 	$product->update_meta_data( '_sscp_giftcard_min', ( 'custom' === $mode ) ? $min : '' );
 	$product->update_meta_data( '_sscp_giftcard_max', ( 'custom' === $mode ) ? $max : '' );
+	$product->update_meta_data( '_sscp_giftcard_presets', ( 'preset' === $mode ) ? implode( ', ', array_map( 'sscp_format_amount_input', $presets ) ) : '' );
 	$product->update_meta_data( '_sscp_giftcard_delivery', $delivery );
+	$product->update_meta_data( '_sscp_giftcard_image_enabled', $image ? 'yes' : 'no' );
+	// Start from the voucher gift-card design so the two match.
+	$product->update_meta_data( '_sscp_giftcard_image', sscp_giftcard_image_defaults() );
 
 	$product_id = $product->save();
 
@@ -1426,12 +2495,14 @@ function sscp_ajax_create_giftcard_product() {
 		wp_send_json_error( array( 'message' => __( 'The product could not be created. Please try again.', 'relywp-store-credit-wallet' ) ) );
 	}
 
+	$message = $image
+		/* translators: %s: product name */
+		? __( '"%s" was created as a draft with a dynamic gift-card image. Add a description, then publish it when you are ready.', 'relywp-store-credit-wallet' )
+		/* translators: %s: product name */
+		: __( '"%s" was created as a draft. Add an image and description, then publish it when you are ready.', 'relywp-store-credit-wallet' );
+
 	wp_send_json_success( array(
-		'message'   => sprintf(
-			/* translators: %s: product name */
-			__( '"%s" was created as a draft. Add an image and description, then publish it when you are ready.', 'relywp-store-credit-wallet' ),
-			$name
-		),
+		'message'   => sprintf( $message, $name ),
 		'editUrl'   => get_edit_post_link( $product_id, 'raw' ),
 		'editLabel' => __( 'Edit product', 'relywp-store-credit-wallet' ),
 	) );

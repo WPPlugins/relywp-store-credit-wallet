@@ -5,9 +5,13 @@
  * Builds the gift card as an SVG so it can be displayed crisply and exported
  * to a PNG the customer can save or download.
  *
+ * Also draws the dynamic product images of store credit / gift card products
+ * (no voucher code, amount follows the customer's choice).
+ *
  * Exposes:
  *   window.sscpBuildVoucherCardSVG( options ) -> SVG string
  *   window.sscpVoucherCardDownload( options, filename ) -> downloads a PNG
+ *   window.sscpFormatCardAmount( number, currency ) -> formatted price string
  */
 ( function () {
 	'use strict';
@@ -108,8 +112,10 @@
 	 */
 	function buildDefs( o ) {
 		var defs = '';
+		var gradId = 'sscpCardGrad' + o.uid;
+		var patId = 'sscpCardPat' + o.uid;
 
-		defs += '<linearGradient id="sscpCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+		defs += '<linearGradient id="' + gradId + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
 			'<stop offset="0%" stop-color="' + esc( o.bgColor ) + '"/>' +
 			'<stop offset="100%" stop-color="' + esc( o.bgColor2 ) + '"/>' +
 			'</linearGradient>';
@@ -117,19 +123,19 @@
 		var p = o.accentColor;
 		if ( o.bgType === 'pattern' ) {
 			if ( o.pattern === 'dots' ) {
-				defs += '<pattern id="sscpCardPat" width="22" height="22" patternUnits="userSpaceOnUse">' +
+				defs += '<pattern id="' + patId + '" width="22" height="22" patternUnits="userSpaceOnUse">' +
 					'<circle cx="4" cy="4" r="2.4" fill="' + esc( p ) + '" opacity="0.30"/></pattern>';
 			} else if ( o.pattern === 'grid' ) {
-				defs += '<pattern id="sscpCardPat" width="26" height="26" patternUnits="userSpaceOnUse">' +
+				defs += '<pattern id="' + patId + '" width="26" height="26" patternUnits="userSpaceOnUse">' +
 					'<path d="M26 0H0V26" fill="none" stroke="' + esc( p ) + '" stroke-width="1" opacity="0.25"/></pattern>';
 			} else if ( o.pattern === 'lines' ) {
-				defs += '<pattern id="sscpCardPat" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+				defs += '<pattern id="' + patId + '" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
 					'<rect width="6" height="18" fill="' + esc( p ) + '" opacity="0.18"/></pattern>';
 			} else if ( o.pattern === 'chevron' ) {
-				defs += '<pattern id="sscpCardPat" width="32" height="18" patternUnits="userSpaceOnUse">' +
+				defs += '<pattern id="' + patId + '" width="32" height="18" patternUnits="userSpaceOnUse">' +
 					'<path d="M0 18L16 2L32 18" fill="none" stroke="' + esc( p ) + '" stroke-width="2.5" opacity="0.22"/></pattern>';
 			} else if ( o.pattern === 'confetti' ) {
-				defs += '<pattern id="sscpCardPat" width="48" height="48" patternUnits="userSpaceOnUse">' +
+				defs += '<pattern id="' + patId + '" width="48" height="48" patternUnits="userSpaceOnUse">' +
 					'<rect x="6" y="8" width="7" height="7" rx="1.5" fill="' + esc( p ) + '" opacity="0.30" transform="rotate(20 9 11)"/>' +
 					'<rect x="32" y="26" width="6" height="6" rx="1.5" fill="' + esc( p ) + '" opacity="0.26" transform="rotate(-15 35 29)"/>' +
 					'<circle cx="38" cy="9" r="3" fill="' + esc( p ) + '" opacity="0.24"/>' +
@@ -153,7 +159,7 @@
 		if ( o.bgType === 'solid' ) {
 			fill = esc( o.bgColor );
 		} else {
-			fill = 'url(#sscpCardGrad)';
+			fill = 'url(#sscpCardGrad' + o.uid + ')';
 		}
 
 		if ( o.bgType === 'image' && o.bgImage ) {
@@ -163,7 +169,7 @@
 		} else {
 			bg += '<rect x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" fill="' + fill + '"/>';
 			if ( o.bgType === 'pattern' ) {
-				bg += '<rect x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" fill="url(#sscpCardPat)"/>';
+				bg += '<rect x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" fill="url(#sscpCardPat' + o.uid + ')"/>';
 			}
 		}
 
@@ -256,6 +262,7 @@
 		}
 
 		out += '<text x="' + x + '" y="' + cfg.y + '" text-anchor="' + anchor + '" ' +
+			( cfg.baseline ? 'dominant-baseline="' + esc( cfg.baseline ) + '" ' : '' ) +
 			'font-family="' + esc( cfg.font || "Arial, Helvetica, sans-serif" ) + '" ' +
 			'font-size="' + cfg.size + '" font-weight="' + ( cfg.weight || 600 ) + '" ' +
 			( cfg.spacing ? 'letter-spacing="' + cfg.spacing + '" ' : '' ) +
@@ -319,6 +326,11 @@
 	function normalise( raw ) {
 		raw = raw || {};
 		return {
+			// Suffix for the SVG ids (gradient, pattern, clip) so several cards
+			// with different designs can share a page without resolving to the
+			// first card's defs.
+			uid: raw.uid ? '-' + String( raw.uid ).replace( /[^a-zA-Z0-9_-]/g, '' ) : '',
+			showCode: raw.showCode !== false && raw.showCode !== 0 && raw.showCode !== '0',
 			template: raw.template || 'classic',
 			title: raw.title != null ? raw.title : 'Gift Voucher',
 			showTitle: raw.showTitle !== false && raw.showTitle !== 0 && raw.showTitle !== '0',
@@ -361,8 +373,8 @@
 		svg += buildDefs( o );
 
 		// Everything is clipped to a rounded rect for the card shape.
-		svg += '<clipPath id="sscpCardClip"><rect x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" rx="18"/></clipPath>';
-		svg += '<g clip-path="url(#sscpCardClip)">';
+		svg += '<clipPath id="sscpCardClip' + o.uid + '"><rect x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" rx="18"/></clipPath>';
+		svg += '<g clip-path="url(#sscpCardClip' + o.uid + ')">';
 		svg += buildBackground( o );
 		svg += buildDecor( o );
 
@@ -380,22 +392,43 @@
 			} );
 		}
 
-		// Amount (hero).
+		// Amount (hero). Product cards may have no amount to show yet.
+		//
+		// resolvePos() gives a text baseline, which for the centre slot would put
+		// the glyphs above the middle of the card; centre the text on its own
+		// middle instead. When the code pill shares the centre slot, centre the
+		// amount + pill as one block.
 		var ap = resolvePos( o.amountPos );
-		svg += buildLabel( {
-			text: o.amount, x: ap.x, y: ap.y, anchor: ap.anchor,
-			size: o.amountSize, weight: 800, color: o.accentColor
-		} );
-
-		// Code (monospace pill).
 		var codePillH = o.codeSize + 18;
-		var codeBand = o.codePos === o.amountPos ? o.amountSize + 18 : 0;
-		var cp = resolvePillPos( o.codePos, codePillH, codeBand );
-		svg += buildLabel( {
-			text: o.code, x: cp.x, y: cp.y, anchor: cp.anchor,
-			size: o.codeSize, weight: 700, color: o.textColor, spacing: '1.5',
-			font: "'Courier New', monospace", pill: true
-		} );
+		var stackGap = 14;
+		var centred = o.amountPos === 'center';
+		var stackedCentre = centred && o.showCode && o.codePos === o.amountPos;
+		var amountY = ap.y;
+		if ( stackedCentre ) {
+			amountY = CARD_H / 2 - ( stackGap + codePillH ) / 2;
+		}
+		if ( String( o.amount ) !== '' ) {
+			svg += buildLabel( {
+				text: o.amount, x: ap.x, y: amountY, anchor: ap.anchor,
+				baseline: centred ? 'central' : '',
+				size: o.amountSize, weight: 800, color: o.accentColor
+			} );
+		}
+
+		// Code (monospace pill). Product cards have no code.
+		if ( o.showCode ) {
+			var cp;
+			if ( stackedCentre ) {
+				cp = { x: CARD_W / 2, y: CARD_H / 2 + ( o.amountSize + stackGap ) / 2, anchor: 'middle' };
+			} else {
+				cp = resolvePillPos( o.codePos, codePillH, o.codePos === o.amountPos ? o.amountSize + 18 : 0 );
+			}
+			svg += buildLabel( {
+				text: o.code, x: cp.x, y: cp.y, anchor: cp.anchor,
+				size: o.codeSize, weight: 700, color: o.textColor, spacing: '1.5',
+				font: "'Courier New', monospace", pill: true
+			} );
+		}
 
 		// Logo badge.
 		svg += buildLogo( o );
@@ -473,6 +506,41 @@
 		} );
 	}
 
+	/**
+	 * Format a number the way WooCommerce prints prices, for the amount on a
+	 * card that follows what the customer types.
+	 *
+	 * @param {number} num      Amount.
+	 * @param {Object} currency { symbol, position, decimals, decimalSep, thousandSep }.
+	 * @return {string} Formatted amount.
+	 */
+	function formatCardAmount( num, currency ) {
+		currency = currency || {};
+		var decimals = parseInt( currency.decimals, 10 );
+		if ( isNaN( decimals ) || decimals < 0 ) {
+			decimals = 2;
+		}
+
+		var n = Math.abs( parseFloat( num ) || 0 );
+		var parts = n.toFixed( decimals ).split( '.' );
+		var whole = parts[ 0 ].replace( /\B(?=(\d{3})+(?!\d))/g, currency.thousandSep != null ? currency.thousandSep : ',' );
+		var number = whole + ( parts[ 1 ] ? ( currency.decimalSep || '.' ) + parts[ 1 ] : '' );
+		var symbol = currency.symbol || '';
+
+		switch ( currency.position ) {
+			case 'right':
+				return number + symbol;
+			case 'left_space':
+				return symbol + ' ' + number;
+			case 'right_space':
+				return number + ' ' + symbol;
+			case 'left':
+			default:
+				return symbol + number;
+		}
+	}
+
 	window.sscpBuildVoucherCardSVG = buildVoucherCardSVG;
 	window.sscpVoucherCardDownload = downloadVoucherCard;
+	window.sscpFormatCardAmount = formatCardAmount;
 } )();

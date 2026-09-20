@@ -157,7 +157,7 @@ function sscp_settings_account_dashboard_customisation() {
 
 			<?php /* ---- Cashback ---- */ ?>
 			<div class="sscp-subtab-panel sscp-hidden" data-subtab="cashback">
-				<p class="sscp-subtab-intro"><?php esc_html_e( 'The Cashback tab promotes your rewards programme and shows the customer’s earning history.', 'relywp-store-credit-wallet' ); ?></p>
+				<p class="sscp-subtab-intro"><?php esc_html_e( 'The Cashback tab promotes your rewards program and shows the customer’s earning history.', 'relywp-store-credit-wallet' ); ?></p>
 				<?php sscp_field_toggle( 'dash_show_cashback', __( 'Show the Cashback tab', 'relywp-store-credit-wallet' ) ); ?>
 				<?php sscp_toggle_extra_open( 'dash_show_cashback' ); ?>
 					<?php sscp_field_text( 'dash_tab_label_cashback', __( 'Tab label:', 'relywp-store-credit-wallet' ) ); ?>
@@ -165,7 +165,7 @@ function sscp_settings_account_dashboard_customisation() {
 					<?php sscp_toggle_extra_open( 'dash_cashback_show_hero' ); ?>
 						<p class="description"><?php esc_html_e( 'Customise the hero banner text. Leave a field blank to use the default wording. Use {rate} for the cashback percentage and {label} for the credit label.', 'relywp-store-credit-wallet' ); ?></p>
 						<br/>
-						<?php sscp_field_text( 'dash_cashback_hero_eyebrow', __( 'Eyebrow text:', 'relywp-store-credit-wallet' ), __( 'Small label above the heading. Default: “Rewards Programme”.', 'relywp-store-credit-wallet' ) ); ?>
+						<?php sscp_field_text( 'dash_cashback_hero_eyebrow', __( 'Eyebrow text:', 'relywp-store-credit-wallet' ), __( 'Small label above the heading. Default: “Rewards Program”.', 'relywp-store-credit-wallet' ) ); ?>
 						<?php sscp_field_text( 'dash_cashback_hero_title', __( 'Heading:', 'relywp-store-credit-wallet' ), __( 'Default: “Earn {rate}% back as {label} on everything you buy”.', 'relywp-store-credit-wallet' ) ); ?>
 						<?php sscp_field_textarea( 'dash_cashback_hero_desc', __( 'Description:', 'relywp-store-credit-wallet' ), __( 'Supporting paragraph below the heading.', 'relywp-store-credit-wallet' ) ); ?>
 						<?php sscp_field_toggle( 'dash_cashback_show_cta', __( 'Show the call-to-action button', 'relywp-store-credit-wallet' ) ); ?>

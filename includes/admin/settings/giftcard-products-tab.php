@@ -19,10 +19,10 @@ function sscp_settings_tab_giftcard_products() {
 	<h3><?php esc_html_e( 'Store Credit Products', 'relywp-store-credit-wallet' ); ?></h3>
 	<p><?php esc_html_e( 'Sell store credit and gift cards as normal products in your catalog. Shoppers can browse them, choose an amount, and even send the credit to someone else as a gift.', 'relywp-store-credit-wallet' ); ?></p>
 
-	<?php sscp_section_open( esc_html__( 'Enable Store Credit Products', 'relywp-store-credit-wallet' ), esc_html__( 'Turn any product into store credit from its Store Credit tab.', 'relywp-store-credit-wallet' ), 'sscp-settings-section--master' ); ?>
+	<?php sscp_section_open( esc_html__( 'Enable Store Credit Products', 'relywp-store-credit-wallet' ), esc_html__( 'Adds a "Store credit / gift card" product type to WooCommerce.', 'relywp-store-credit-wallet' ), 'sscp-settings-section--master' ); ?>
 		<?php sscp_field_toggle( 'enable_giftcard_products', __( 'Sell store credit and gift cards as catalog products', 'relywp-store-credit-wallet' ) ); ?>
 		<p class="description">
-			<?php esc_html_e( 'Once enabled, edit any product and open its "Store Credit" tab to turn it into a gift card. Tip: use a variable product with $25 / $50 / $100 variations for fixed denominations, or a "let the customer choose" amount for flexible gift cards.', 'relywp-store-credit-wallet' ); ?>
+			<?php esc_html_e( 'Once enabled, add a product and set its product type to "Store credit / gift card". Its Store Credit tab sets the credit amount (customer-chosen, fixed denominations, a fixed amount, or equal to the price) and can replace the product image with a dynamic gift-card image that shows the amount.', 'relywp-store-credit-wallet' ); ?>
 		</p>
 
 		<?php
@@ -37,6 +37,8 @@ function sscp_settings_tab_giftcard_products() {
 			$sscp_gen_price_label = sprintf( __( 'Price (%s)', 'relywp-store-credit-wallet' ), $sscp_gen_symbol );
 			/* translators: %s: store currency symbol. */
 			$sscp_gen_amount_label = sprintf( __( 'Credit granted (%s)', 'relywp-store-credit-wallet' ), $sscp_gen_symbol );
+			/* translators: %s: store currency symbol. */
+			$sscp_gen_presets_label = sprintf( __( 'Denominations (%s)', 'relywp-store-credit-wallet' ), $sscp_gen_symbol );
 			?>
 			<div class="sscp-giftcard-generator" id="sscp-giftcard-generator">
 				<button type="button" class="button button-secondary sscp-giftcard-generator-toggle" aria-expanded="false" aria-controls="sscp-giftcard-generator-form">
@@ -52,9 +54,15 @@ function sscp_settings_tab_giftcard_products() {
 						<label for="sscp-gen-mode"><?php esc_html_e( 'Credit amount', 'relywp-store-credit-wallet' ); ?></label>
 						<select id="sscp-gen-mode">
 							<option value="custom"><?php esc_html_e( 'Let the customer choose the amount', 'relywp-store-credit-wallet' ); ?></option>
+							<option value="preset"><?php esc_html_e( 'Fixed denominations (customer picks one)', 'relywp-store-credit-wallet' ); ?></option>
 							<option value="fixed"><?php esc_html_e( 'A fixed credit amount', 'relywp-store-credit-wallet' ); ?></option>
 							<option value="price"><?php esc_html_e( 'Equal to the price paid', 'relywp-store-credit-wallet' ); ?></option>
 						</select>
+					</p>
+					<p class="sscp-gen-row sscp-gen-field sscp-gen-field-preset sscp-hidden">
+						<label for="sscp-gen-presets"><?php echo esc_html( $sscp_gen_presets_label ); ?></label>
+						<input type="text" id="sscp-gen-presets" class="regular-text" placeholder="25, 50, 100" />
+						<span class="description sscp-gen-desc"><?php esc_html_e( 'Comma-separated amounts the customer can pick from. They pay the amount they pick.', 'relywp-store-credit-wallet' ); ?></span>
 					</p>
 					<p class="sscp-gen-row sscp-gen-field sscp-gen-field-price sscp-hidden">
 						<label for="sscp-gen-price"><?php echo esc_html( $sscp_gen_price_label ); ?></label>
@@ -83,6 +91,13 @@ function sscp_settings_tab_giftcard_products() {
 							<option value="account"><?php esc_html_e( 'Account balance', 'relywp-store-credit-wallet' ); ?></option>
 							<option value="voucher"><?php esc_html_e( 'Credit voucher', 'relywp-store-credit-wallet' ); ?></option>
 						</select>
+					</p>
+					<p class="sscp-gen-row sscp-gen-check">
+						<label for="sscp-gen-image">
+							<input type="checkbox" id="sscp-gen-image" value="1" checked="checked" />
+							<?php esc_html_e( 'Use a dynamic gift-card image as the product image', 'relywp-store-credit-wallet' ); ?>
+						</label>
+						<span class="description sscp-gen-desc"><?php esc_html_e( 'Starts from your Voucher Gift Card Image design and shows the credit amount. You can restyle it on the product.', 'relywp-store-credit-wallet' ); ?></span>
 					</p>
 					<p class="sscp-gen-actions">
 						<button type="button" class="button button-primary sscp-giftcard-generate"><?php esc_html_e( 'Create product', 'relywp-store-credit-wallet' ); ?></button>

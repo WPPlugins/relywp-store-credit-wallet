@@ -546,7 +546,7 @@ function sscp_render_redemption_tool() {
 	} elseif ( $show_account ) {
 		$tabs['credit'] = __( 'Account Credit', 'relywp-store-credit-wallet' );
 	} elseif ( $show_voucher ) {
-		$tabs['credit'] = __( 'Your Vouchers', 'relywp-store-credit-wallet' );
+		$tabs['credit'] = __( 'Your gift Vouchers', 'relywp-store-credit-wallet' );
 	}
 	if ( $allow_code ) {
 		$tabs['code'] = __( 'Enter Code', 'relywp-store-credit-wallet' );
@@ -693,7 +693,7 @@ function sscp_render_redemption_tool() {
 							<?php if ( $show_voucher ) : ?>
 								<div class="sscp-redeem-col sscp-redeem-vouchers">
 									<div class="sscp-redeem-section-head">
-										<span class="sscp-redeem-label"><?php esc_html_e( 'Your vouchers', 'relywp-store-credit-wallet' ); ?></span>
+										<span class="sscp-redeem-label"><?php esc_html_e( 'Your gift vouchers', 'relywp-store-credit-wallet' ); ?>:</span>
 									</div>
 									<?php
 									$card_on       = sscp_option_enabled( 'voucher_card_enabled' );
@@ -794,7 +794,7 @@ function sscp_render_redemption_tool() {
  */
 function sscp_register_redemption_tool_hooks() {
 	if ( sscp_option_enabled( 'show_redeem_on_cart' ) ) {
-		add_action( 'woocommerce_before_cart_totals', 'sscp_render_redemption_tool' );
+		add_action( 'woocommerce_before_cart', 'sscp_render_redemption_tool' );
 	}
 	if ( sscp_option_enabled( 'show_redeem_on_checkout' ) ) {
 		add_action( 'woocommerce_before_checkout_form', 'sscp_render_redemption_tool', 15 );
@@ -805,7 +805,7 @@ add_action( 'init', 'sscp_register_redemption_tool_hooks' );
 /**
  * Inject the redemption tool into the block-based Cart and Checkout.
  *
- * The classic `woocommerce_before_cart_totals` and `woocommerce_before_checkout_form`
+ * The classic `woocommerce_before_cart` and `woocommerce_before_checkout_form`
  * hooks do not fire on the block Cart/Checkout. Prepending the tool *inside* the block
  * markup (via a `render_block` filter) breaks React hydration. Instead - mirroring the
  * sibling Points & Rewards plugin - we prepend the tool to `the_content`, so it renders

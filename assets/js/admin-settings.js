@@ -1422,6 +1422,7 @@
 			$gen.find( '.sscp-gen-field-price' ).toggleClass( 'sscp-hidden', 'price' !== mode && 'fixed' !== mode );
 			$gen.find( '.sscp-gen-field-fixed' ).toggleClass( 'sscp-hidden', 'fixed' !== mode );
 			$gen.find( '.sscp-gen-field-custom' ).toggleClass( 'sscp-hidden', 'custom' !== mode );
+			$gen.find( '.sscp-gen-field-preset' ).toggleClass( 'sscp-hidden', 'preset' !== mode );
 		}
 
 		$toggle.on( 'click', function () {
@@ -1459,6 +1460,8 @@
 				amount:   $gen.find( '#sscp-gen-amount' ).val(),
 				min:      $gen.find( '#sscp-gen-min' ).val(),
 				max:      $gen.find( '#sscp-gen-max' ).val(),
+				presets:  $gen.find( '#sscp-gen-presets' ).val(),
+				image:    $gen.find( '#sscp-gen-image' ).is( ':checked' ) ? 1 : 0,
 				delivery: $gen.find( '#sscp-gen-delivery' ).val()
 			} ).done( function ( response ) {
 				if ( response && response.success && response.data && response.data.editUrl ) {
