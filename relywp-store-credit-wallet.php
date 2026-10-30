@@ -6,7 +6,7 @@
  * Plugin URI: https://relywp.com/plugins/simple-store-credit-woocommerce/
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
- * Version: 1.0.1
+ * Version: 1.1.0
  * Author: Elliot Sowersby, RelyWP
  * Author URI: https://relywp.com/
  * Text Domain: relywp-store-credit-wallet
@@ -22,7 +22,7 @@ if ( !defined( 'ABSPATH' ) ) {
     exit;
 }
 // Define constants.
-define( 'SSCP_VERSION', '1.0.1' );
+define( 'SSCP_VERSION', '1.1.0' );
 define( 'SSCP_PLUGIN_FILE', __FILE__ );
 define( 'SSCP_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SSCP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -83,6 +83,8 @@ if ( function_exists( 'sscp_fs' ) ) {
     require_once SSCP_PLUGIN_PATH . 'includes/functions-giftcard-product.php';
     require_once SSCP_PLUGIN_PATH . 'includes/functions-admin.php';
     require_once SSCP_PLUGIN_PATH . 'includes/functions-refund-credit.php';
+    require_once SSCP_PLUGIN_PATH . 'includes/functions-subscriptions.php';
+    require_once SSCP_PLUGIN_PATH . 'includes/functions-privacy.php';
     // Admin-only tools: CSV export for the Customers, Activity and Reports
     // screens, and migration (import balances from other wallet/points plugins).
     if ( is_admin() ) {
@@ -117,6 +119,10 @@ if ( function_exists( 'sscp_fs' ) ) {
     function sscp_activate_plugin() {
         sscp_register_account_endpoint();
         flush_rewrite_rules();
+        // Open the setup wizard on the next admin page load (new installs only).
+        if ( function_exists( 'sscp_setup_wizard_queue_redirect' ) ) {
+            sscp_setup_wizard_queue_redirect();
+        }
     }
 
     /**

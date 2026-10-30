@@ -168,7 +168,20 @@
 }
 
 .sscp-nav-link .dashicons {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     line-height: 1;
+    position: relative;
+    top: -1px;
+}
+
+.sscp-nav-link .dashicons:before,
+.sscp-action-link .dashicons:before,
+.sscp-premium-badge .dashicons:before {
+    display: inline-block;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 .sscp-nav-text {
@@ -213,8 +226,17 @@
     transform: translateY(-1px);
 }
 
-.sscp-action-link .dashicons {
+.sscp-action-link .dashicons,
+.sscp-premium-badge .dashicons {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
     line-height: 1;
+    position: relative;
+    top: -1px;
 }
 
 .sscp-link-upgrade {

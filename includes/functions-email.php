@@ -69,6 +69,15 @@ function sscp_send_customer_email(
         $body_html,
         $to
     );
+    // WooCommerce's sender inlines its email CSS and uses the store's "From" name and address.
+    if ( function_exists( 'WC' ) && WC()->mailer() ) {
+        return WC()->mailer()->send(
+            $to,
+            $subject,
+            $message,
+            sscp_email_headers()
+        );
+    }
     return wp_mail(
         $to,
         $subject,
@@ -332,41 +341,53 @@ function sscp_email_render(  $template, $replacements, $is_subject = false  ) {
 function sscp_email_default_templates() {
     $account = '<p>{account_link}</p>';
     $templates = array(
-        'credit_added'    => array(
+        'credit_added'        => array(
             'subject' => __( "You've received {credit_label}", 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>Great news! <strong>{amount}</strong> of {credit_label} has been added to your account.</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'credit_earn'     => array(
+        'credit_earn'         => array(
             'subject' => __( 'You earned {credit_label} on your order', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>Thanks for your order! You've earned <strong>{amount}</strong> of {credit_label}.</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'credit_topup'    => array(
+        'credit_topup'        => array(
             'subject' => __( 'Your {credit_label} top-up is ready', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>Your top-up of <strong>{amount}</strong> in {credit_label} has been added to your account.</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'credit_giftcard' => array(
+        'credit_giftcard'     => array(
             'subject' => __( 'Your gift card was added as {credit_label}', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>Your gift card worth <strong>{amount}</strong> has been added to your account as {credit_label}.</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'credit_refund'   => array(
+        'credit_refund'       => array(
             'subject' => __( '{credit_label} has been refunded to you', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>We've refunded <strong>{amount}</strong> of {credit_label} to your account.</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'voucher_created' => array(
+        'voucher_created'     => array(
             'subject' => __( "You've received a {credit_label} voucher", 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>You have received a {credit_label} voucher worth <strong>{amount}</strong>.</p>\n{voucher_card}\n<p>Voucher code: <strong>{voucher_code}</strong></p>\n<p>Apply it using the store credit tool at checkout.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'gift'            => array(
+        'gift'                => array(
             'subject' => __( '{sender_name} sent you {credit_label}', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Good news! <strong>{sender_name}</strong> has sent you <strong>{amount}</strong> in {credit_label}.</p>\n<blockquote>{gift_message}</blockquote>\n{voucher_card}\n<p>Your voucher code: <strong>{voucher_code}</strong></p>\n<p>Enter the code in the store credit tool at checkout to spend it.</p>\n<p>{shop_link}</p>", 'relywp-store-credit-wallet' ),
         ),
-        'gift_balance'    => array(
+        'gift_balance'        => array(
             'subject' => __( '{sender_name} sent you {credit_label}', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>Good news! <strong>{sender_name}</strong> has sent you <strong>{amount}</strong> in {credit_label}, added straight to your account.</p>\n<blockquote>{gift_message}</blockquote>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
-        'expiry'          => array(
+        'expiry'              => array(
             'subject' => __( 'Your {credit_label} is expiring soon', 'relywp-store-credit-wallet' ),
             'body'    => __( "<p>Hi {customer_name},</p>\n<p>You have <strong>{balance}</strong> of {credit_label} that will expire on <strong>{expiry_date}</strong>.</p>\n<p>Make sure you use it before then!</p>\n", 'relywp-store-credit-wallet' ) . $account,
+        ),
+        'subs_renewal_credit' => array(
+            'subject' => __( '{credit_label} was used for your subscription renewal', 'relywp-store-credit-wallet' ),
+            'body'    => __( "<p>Hi {customer_name},</p>\n<p>We used <strong>{amount}</strong> of your {credit_label} to pay for your subscription renewal (order #{order_number}).</p>\n<p>Your available balance is now <strong>{balance}</strong>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
+        ),
+        'subs_renewal_failed' => array(
+            'subject' => __( "We couldn't renew your subscription", 'relywp-store-credit-wallet' ),
+            'body'    => __( "<p>Hi {customer_name},</p>\n<p>Your subscription #{subscription_number} was due to renew using your {credit_label}, but your balance of <strong>{balance}</strong> does not cover the renewal total of <strong>{renewal_total}</strong>.</p>\n<p>Top up your balance or pay for the renewal another way to keep your subscription active: <a href=\"{subscription_url}\">view your subscription</a>.</p>\n", 'relywp-store-credit-wallet' ) . $account,
+        ),
+        'subs_low_balance'    => array(
+            'subject' => __( 'Top up your {credit_label} before your subscription renews', 'relywp-store-credit-wallet' ),
+            'body'    => __( "<p>Hi {customer_name},</p>\n<p>Your subscription #{subscription_number} renews on <strong>{renewal_date}</strong> and will be paid from your {credit_label}.</p>\n<p>The renewal total is <strong>{renewal_total}</strong>, but your balance is <strong>{balance}</strong>. Please add at least <strong>{shortfall}</strong> before then so the renewal goes through.</p>\n", 'relywp-store-credit-wallet' ) . $account,
         ),
     );
     /**
@@ -515,6 +536,26 @@ function sscp_email_send_template(  $email_id, $to, $replacements  ) {
  * Senders
  * ---------------------------------------------------------------------- */
 /**
+ * Temporarily silence the "credit added" email.
+ *
+ * For credit movements that are bookkeeping rather than news - such as credit
+ * held by an unpaid order going back to the wallet so it can be re-applied.
+ * Calls nest: pass true before the credit call and false after it.
+ *
+ * @param bool|null $set True to start suppressing, false to stop, null to read.
+ * @return bool Whether emails are currently suppressed.
+ */
+function sscp_credit_emails_suppressed(  $set = null  ) {
+    static $depth = 0;
+    if ( true === $set ) {
+        ++$depth;
+    } elseif ( false === $set ) {
+        $depth = max( 0, $depth - 1 );
+    }
+    return $depth > 0;
+}
+
+/**
  * Notify a customer that store credit was added to their account.
  *
  * @param int    $user_id User ID.
@@ -528,6 +569,9 @@ function sscp_email_credit_added(
     $type,
     $note = ''
 ) {
+    if ( sscp_credit_emails_suppressed() ) {
+        return;
+    }
     /**
      * Filter the credit types that never trigger a "credit added" email.
      *

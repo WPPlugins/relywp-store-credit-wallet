@@ -60,6 +60,26 @@ function sscp_settings_page() {
     ?>
 
 		<?php 
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flag from the setup wizard's finish button.
+    ?>
+		<?php 
+    if ( isset( $_GET['sscp-wizard'] ) && 'done' === sanitize_key( wp_unslash( $_GET['sscp-wizard'] ) ) ) {
+        ?>
+			<div class="updated notice is-dismissible">
+				<p>
+					<strong><?php 
+        esc_html_e( 'Setup complete - your store credit program is live.', 'relywp-store-credit-wallet' );
+        ?></strong>
+					<?php 
+        esc_html_e( 'Everything you chose in the setup wizard can be fine-tuned here, along with many more options.', 'relywp-store-credit-wallet' );
+        ?>
+				</p>
+			</div>
+		<?php 
+    }
+    ?>
+
+		<?php 
     if ( !sscp_options_table_supports_emoji() ) {
         ?>
 			<div class="notice notice-warning inline sscp-settings-emoji-notice">
@@ -96,11 +116,18 @@ function sscp_settings_page() {
 					<h2 id="sscp-setup-guide-title" class="sscp-setup-guide-title"><?php 
         esc_html_e( 'Quick Setup Guide', 'relywp-store-credit-wallet' );
         ?></h2>
-					<button type="button" id="sscp-hide-setup-guide" class="button button-secondary" aria-label="<?php 
+					<div class="sscp-setup-guide-header-actions">
+						<a href="<?php 
+        echo esc_url( sscp_setup_wizard_url() );
+        ?>" class="button button-primary sscp-launch-wizard"><?php 
+        esc_html_e( 'Launch the setup wizard', 'relywp-store-credit-wallet' );
+        ?></a>
+						<button type="button" id="sscp-hide-setup-guide" class="button button-secondary" aria-label="<?php 
         esc_attr_e( 'Hide setup guide permanently', 'relywp-store-credit-wallet' );
         ?>"><?php 
         esc_html_e( 'Hide', 'relywp-store-credit-wallet' );
         ?></button>
+					</div>
 				</div>
 				<p class="sscp-setup-guide-intro"><?php 
         esc_html_e( 'Your store credit system is ready to go with sensible defaults. Use these steps to fine-tune it.', 'relywp-store-credit-wallet' );
@@ -161,9 +188,12 @@ function sscp_settings_page() {
 							target="_blank" rel="noopener noreferrer"
 							href="<?php 
         echo esc_url( admin_url( 'admin.php?page=sscp-customers' ) );
-        ?>"><?php 
+        ?>">
+								<span><?php 
         esc_html_e( 'Open Customers', 'relywp-store-credit-wallet' );
-        ?></a>
+        ?></span>
+								<span class="dashicons dashicons-external" aria-hidden="true"></span>
+							</a>
 						</div>
 					</div>
 					<!-- View dashboard -->
@@ -180,9 +210,12 @@ function sscp_settings_page() {
 							target="_blank" rel="noopener noreferrer"
 							href="<?php 
         echo esc_url( wc_get_endpoint_url( sscp_account_endpoint(), '', wc_get_page_permalink( 'myaccount' ) ) );
-        ?>"><?php 
+        ?>">
+								<span><?php 
         esc_html_e( 'View Dashboard', 'relywp-store-credit-wallet' );
-        ?></a>
+        ?></span>
+								<span class="dashicons dashicons-external" aria-hidden="true"></span>
+							</a>
 						</div>
 					</div>
 				</div>
@@ -258,6 +291,10 @@ function sscp_settings_page() {
                     'label' => __( 'Credit Expiry', 'relywp-store-credit-wallet' ),
                     'pro'   => true,
                 ),
+                'subscriptions'      => array(
+                    'label' => __( 'Subscriptions', 'relywp-store-credit-wallet' ),
+                    'pro'   => true,
+                ),
             ),
         ),
         array(
@@ -328,6 +365,38 @@ function sscp_settings_page() {
         }
     }
     ?>
+						<a href="<?php 
+    echo esc_url( sscp_setup_wizard_url() );
+    ?>" class="sscp-wizard-launch">
+							<span class="sscp-wizard-launch-icon" aria-hidden="true"><span class="dashicons dashicons-welcome-learn-more"></span></span>
+							<span class="sscp-wizard-launch-text">
+								<strong><?php 
+    esc_html_e( 'Setup wizard', 'relywp-store-credit-wallet' );
+    ?></strong>
+								<small><?php 
+    esc_html_e( 'A guided tour of the key settings', 'relywp-store-credit-wallet' );
+    ?></small>
+							</span>
+							<span class="dashicons dashicons-arrow-right-alt2 sscp-wizard-launch-arrow" aria-hidden="true"></span>
+						</a>
+						<?php 
+    // Outside the settings form, so the search text is never submitted.
+    ?>
+						<div class="sscp-settings-search" role="search">
+							<label for="sscp-settings-search-input" class="screen-reader-text"><?php 
+    esc_html_e( 'Search settings', 'relywp-store-credit-wallet' );
+    ?></label>
+							<span class="dashicons dashicons-search" aria-hidden="true"></span>
+							<input type="search" id="sscp-settings-search-input" class="sscp-settings-search-input"
+								placeholder="<?php 
+    esc_attr_e( 'Search settings…', 'relywp-store-credit-wallet' );
+    ?>"
+								autocomplete="off" spellcheck="false"
+								role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sscp-settings-search-results" />
+							<div id="sscp-settings-search-results" class="sscp-settings-search-results" role="listbox" aria-label="<?php 
+    esc_attr_e( 'Matching settings', 'relywp-store-credit-wallet' );
+    ?>" hidden></div>
+						</div>
 						<nav class="nav-tab-wrapper sscp-vertical-tabs" aria-label="<?php 
     echo esc_attr__( 'Settings tabs', 'relywp-store-credit-wallet' );
     ?>">
@@ -467,6 +536,11 @@ function sscp_settings_page() {
     sscp_pro_sales_page_gifting();
     ?>
 									</div>
+									<div class="sscp-settings-tab sscp-hidden" data-tab="subscriptions">
+										<?php 
+    sscp_pro_sales_page_subscriptions();
+    ?>
+									</div>
 								<?php 
     ?>
 								<div class="sscp-settings-tab sscp-hidden" data-tab="shortcodes">
@@ -491,6 +565,7 @@ function sscp_settings_page() {
 								<input type="submit" class="button button-primary button-hero sscp-save-btn" value="<?php 
     esc_attr_e( 'Save All Settings', 'relywp-store-credit-wallet' );
     ?>" />
+								<span class="sscp-unsaved-status" aria-live="polite" hidden></span>
 							</p>
 						</form>
 					</div>
@@ -534,6 +609,9 @@ function sscp_settings_page() {
     ?></li>
 								<li>✅ <?php 
     esc_html_e( 'Gifting Store Credit', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li>✅ <?php 
+    esc_html_e( 'WooCommerce Subscriptions Support', 'relywp-store-credit-wallet' );
     ?></li>
 								<li><strong><?php 
     esc_html_e( 'Bulk Credit Tools', 'relywp-store-credit-wallet' );

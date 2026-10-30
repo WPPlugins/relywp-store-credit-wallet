@@ -1685,6 +1685,10 @@ function sscp_reduce_voucher_coupons_for_order( $order_id ) {
 
 	if ( $changed ) {
 		$order->update_meta_data( '_sscp_voucher_coupons_used', $usage );
+
+		// Drawn down again after an earlier restore, so a later cancel or refund
+		// must be able to restore it again.
+		$order->delete_meta_data( '_sscp_voucher_coupons_restored' );
 	}
 
 	// Surface any unbacked voucher discount for manual review rather than silently
@@ -1846,6 +1850,16 @@ function sscp_restore_voucher_coupons_for_order( $order_id ) {
 
 	if ( $all_restored ) {
 		$order->update_meta_data( '_sscp_voucher_coupons_restored', 1 );
+
+		// The order no longer holds any voucher value, so clear its drawdown record.
+		// If it is later reactivated (a cancelled order set back to processing, or a
+		// trashed unpaid order restored and paid) its vouchers are drawn down again
+		// by sscp_reduce_voucher_coupons_for_committed_order() - otherwise the order
+		// would keep the discount while the voucher kept its balance.
+		$order->delete_meta_data( '_sscp_voucher_coupons_used' );
+		$order->delete_meta_data( '_sscp_voucher_coupons_reduced' );
+		$order->delete_meta_data( '_sscp_voucher_coupons_restored_map' );
+		$order->delete_meta_data( '_sscp_voucher_restore_retry_noted' );
 	} elseif ( ! $order->get_meta( '_sscp_voucher_restore_retry_noted' ) ) {
 		$order->update_meta_data( '_sscp_voucher_restore_retry_noted', 1 );
 		$order->add_order_note( __( 'Some voucher balances could not be restored yet (the voucher was busy). The restore will be retried on the next order status change; if the order stays in this status, please review the voucher balances manually.', 'relywp-store-credit-wallet' ) );
@@ -1862,6 +1876,45 @@ function sscp_restore_voucher_coupons_for_order( $order_id ) {
 // restoring on failure would let them get the discount and keep the balance.
 add_action( 'woocommerce_order_status_cancelled', 'sscp_restore_voucher_coupons_for_order', 20, 1 );
 add_action( 'woocommerce_order_status_refunded', 'sscp_restore_voucher_coupons_for_order', 20, 1 );
+
+/**
+ * Return the voucher value held by an unpaid order that is trashed or deleted.
+ *
+ * The scheduled hold release (sscp_release_order_credit_hold()) can only act on an
+ * order that still exists and is still pending, so without this a voucher drawn
+ * down by an abandoned order that the merchant tidies away would never be handed
+ * back. Paid orders keep their drawdown - they spent the voucher.
+ *
+ * @param int $order_id Order ID.
+ */
+function sscp_restore_voucher_coupons_on_removal( $order_id ) {
+	$order = wc_get_order( absint( $order_id ) );
+
+	if ( ! $order || 'shop_order' !== $order->get_type() || ! $order->get_meta( '_sscp_voucher_coupons_reduced' ) ) {
+		return;
+	}
+
+	if ( ! $order->has_status( array( 'pending', 'failed', 'checkout-draft' ) ) ) {
+		return;
+	}
+
+	sscp_restore_voucher_coupons_for_order( $order->get_id() );
+}
+add_action( 'woocommerce_before_trash_order', 'sscp_restore_voucher_coupons_on_removal', 10, 1 );
+add_action( 'woocommerce_before_delete_order', 'sscp_restore_voucher_coupons_on_removal', 10, 1 );
+
+/**
+ * Legacy (posts table) order storage equivalent of sscp_restore_voucher_coupons_on_removal().
+ *
+ * @param int $post_id Post ID being trashed or deleted.
+ */
+function sscp_restore_voucher_coupons_on_post_removal( $post_id ) {
+	if ( 'shop_order' === get_post_type( $post_id ) ) {
+		sscp_restore_voucher_coupons_on_removal( $post_id );
+	}
+}
+add_action( 'wp_trash_post', 'sscp_restore_voucher_coupons_on_post_removal', 10, 1 );
+add_action( 'before_delete_post', 'sscp_restore_voucher_coupons_on_post_removal', 10, 1 );
 
 /* -------------------------------------------------------------------------
  * Hide voucher coupons from the WooCommerce coupons list

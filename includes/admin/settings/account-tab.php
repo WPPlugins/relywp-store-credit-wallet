@@ -23,8 +23,9 @@ function sscp_settings_tab_account() {
 			<?php sscp_field_text( 'myaccount_menu_label', __( 'Menu item label:', 'relywp-store-credit-wallet' ) ); ?>
 		<?php sscp_toggle_extra_close(); ?>
 		<p<?php sscp_print_show_when_attrs( 'toggle:show_myaccount_credit' ); ?>>
-			<a href="<?php echo esc_url( wc_get_account_endpoint_url( sscp_account_endpoint() ) ); ?>" class="button button-primary button-hero" target="_blank" rel="noopener">
-				<?php esc_html_e( 'View the store credit dashboard', 'relywp-store-credit-wallet' ); ?> <span class="dashicons dashicons-external"></span>
+			<a href="<?php echo esc_url( wc_get_account_endpoint_url( sscp_account_endpoint() ) ); ?>" class="button button-primary button-hero sscp-account-dashboard-btn" target="_blank" rel="noopener">
+				<span><?php esc_html_e( 'View the store credit dashboard', 'relywp-store-credit-wallet' ); ?></span>
+				<span class="dashicons dashicons-external" aria-hidden="true"></span>
 			</a>
 		</p>
 	<?php sscp_section_close(); ?>

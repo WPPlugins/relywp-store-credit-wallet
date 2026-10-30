@@ -155,4 +155,23 @@ function sscp_settings_tab_email() {
 		</div>
 		<?php
 	endif;
+
+	if ( isset( $registry['subs_renewal_credit'], $registry['subs_renewal_failed'], $registry['subs_low_balance'] ) ) :
+		// Rendered whatever the current settings so their toggles stay in the form;
+		// each one only shows while the feature that sends it is switched on.
+		$gateway_when  = 'credit:account toggle:subs_gateway_enabled';
+		$credit_when   = 'credit:account toggle:subs_gateway_enabled|!select:subs_renewal_credit_mode=off';
+		$reminder_when = $gateway_when . ' toggle:subs_low_balance_reminder';
+		?>
+		<div class="<?php echo esc_attr( sscp_show_when_met( $credit_when ) ? '' : 'sscp-hidden' ); ?>" data-sscp-show-when="<?php echo esc_attr( $credit_when ); ?>">
+			<h4 class="sscp-email-group-title"><?php esc_html_e( 'Subscriptions', 'relywp-store-credit-wallet' ); ?></h4>
+			<p class="description sscp-email-group-note">
+				<?php esc_html_e( 'Sent for WooCommerce Subscriptions renewals. The low balance reminder is switched on from the Subscriptions tab.', 'relywp-store-credit-wallet' ); ?>
+			</p>
+		</div>
+		<?php
+		sscp_render_email_settings_block( 'subs_renewal_credit', $registry['subs_renewal_credit'], true, $credit_when );
+		sscp_render_email_settings_block( 'subs_renewal_failed', $registry['subs_renewal_failed'], true, $gateway_when );
+		sscp_render_email_settings_block( 'subs_low_balance', $registry['subs_low_balance'], false, $reminder_when );
+	endif;
 }

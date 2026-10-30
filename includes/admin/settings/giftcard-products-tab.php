@@ -75,11 +75,11 @@ function sscp_settings_tab_giftcard_products() {
 						<span class="description sscp-gen-desc"><?php esc_html_e( 'Credit given per item, regardless of the price paid.', 'relywp-store-credit-wallet' ); ?></span>
 					</p>
 					<p class="sscp-gen-row sscp-gen-field sscp-gen-field-custom sscp-hidden">
-						<label><?php esc_html_e( 'Amount range', 'relywp-store-credit-wallet' ); ?></label>
+						<label for="sscp-gen-min"><?php esc_html_e( 'Amount range', 'relywp-store-credit-wallet' ); ?></label>
 						<span class="sscp-gen-range">
-							<input type="number" id="sscp-gen-min" class="small-text" step="0.01" min="0" placeholder="<?php esc_attr_e( 'Min', 'relywp-store-credit-wallet' ); ?>" />
-							<span aria-hidden="true">&ndash;</span>
-							<input type="number" id="sscp-gen-max" class="small-text" step="0.01" min="0" placeholder="<?php esc_attr_e( 'Max', 'relywp-store-credit-wallet' ); ?>" />
+							<input type="number" id="sscp-gen-min" class="regular-text sscp-gen-range-input" step="0.01" min="0" placeholder="<?php esc_attr_e( 'Min', 'relywp-store-credit-wallet' ); ?>" />
+							<span class="sscp-gen-range-sep" aria-hidden="true">&ndash;</span>
+							<input type="number" id="sscp-gen-max" class="regular-text sscp-gen-range-input" step="0.01" min="0" placeholder="<?php esc_attr_e( 'Max', 'relywp-store-credit-wallet' ); ?>" />
 						</span>
 						<span class="description sscp-gen-desc"><?php esc_html_e( 'Optional limits on the amount a customer can choose. Leave blank for none.', 'relywp-store-credit-wallet' ); ?></span>
 					</p>
@@ -108,26 +108,30 @@ function sscp_settings_tab_giftcard_products() {
 			</div>
 			<?php sscp_show_when_close(); ?>
 		<?php endif; ?>
+
+		<br/>
+
+		<?php sscp_toggle_extra_open( 'enable_giftcard_products' ); ?>
+
+			<?php sscp_section_open( esc_html__( 'Delivery', 'relywp-store-credit-wallet' ), esc_html__( 'How purchased credit reaches the customer when they keep it themselves.', 'relywp-store-credit-wallet' ) ); ?>
+				<?php sscp_field_credit_delivery( 'giftcard_default_delivery', __( 'Default delivery method:', 'relywp-store-credit-wallet' ), __( 'Used when a product does not set its own delivery method. Individual products can override this.', 'relywp-store-credit-wallet' ) ); ?>
+				<?php sscp_delivery_extra_open( 'giftcard_default_delivery', 'voucher' ); ?>
+					<?php sscp_field_number( 'giftcard_default_expiry_days', __( 'Voucher expiry:', 'relywp-store-credit-wallet' ), array( 'suffix' => __( 'days', 'relywp-store-credit-wallet' ), 'desc' => __( 'Days until a voucher issued from these products expires. Set 0 to use the global credit expiry setting.', 'relywp-store-credit-wallet' ) ) ); ?>
+				<?php sscp_delivery_extra_close(); ?>
+			<?php sscp_section_close(); ?>
+
+			<?php sscp_section_open( esc_html__( 'Gifting to a Recipient', 'relywp-store-credit-wallet' ), esc_html__( 'Let customers send the credit to someone else at checkout. Gifts are delivered as a credit voucher, so this requires credit vouchers to be enabled.', 'relywp-store-credit-wallet' ), '', 'voucher' ); ?>
+				<?php sscp_field_toggle( 'giftcard_allow_recipient', __( 'Allow sending store credit products as a gift to someone else', 'relywp-store-credit-wallet' ) ); ?>
+				<?php sscp_toggle_extra_open( 'giftcard_allow_recipient' ); ?>
+					<?php sscp_field_toggle( 'giftcard_allow_message', __( 'Allow a personal gift message', 'relywp-store-credit-wallet' ) ); ?>
+					<?php sscp_field_text( 'giftcard_gift_toggle_label', __( '"Send as a gift" label:', 'relywp-store-credit-wallet' ), __( 'The checkbox label shown on the product page.', 'relywp-store-credit-wallet' ) ); ?>
+					<?php sscp_field_text( 'giftcard_recipient_heading', __( 'Gift details heading:', 'relywp-store-credit-wallet' ), __( 'Shown above the recipient fields on the product page.', 'relywp-store-credit-wallet' ) ); ?>
+				<?php sscp_toggle_extra_close(); ?>
+			<?php sscp_section_close(); ?>
+
+		<?php sscp_toggle_extra_close(); ?>
+
 	<?php sscp_section_close(); ?>
 
-	<?php sscp_toggle_extra_open( 'enable_giftcard_products' ); ?>
-
-		<?php sscp_section_open( esc_html__( 'Delivery', 'relywp-store-credit-wallet' ), esc_html__( 'How purchased credit reaches the customer when they keep it themselves.', 'relywp-store-credit-wallet' ) ); ?>
-			<?php sscp_field_credit_delivery( 'giftcard_default_delivery', __( 'Default delivery method:', 'relywp-store-credit-wallet' ), __( 'Used when a product does not set its own delivery method. Individual products can override this.', 'relywp-store-credit-wallet' ) ); ?>
-			<?php sscp_delivery_extra_open( 'giftcard_default_delivery', 'voucher' ); ?>
-				<?php sscp_field_number( 'giftcard_default_expiry_days', __( 'Voucher expiry:', 'relywp-store-credit-wallet' ), array( 'suffix' => __( 'days', 'relywp-store-credit-wallet' ), 'desc' => __( 'Days until a voucher issued from these products expires. Set 0 to use the global credit expiry setting.', 'relywp-store-credit-wallet' ) ) ); ?>
-			<?php sscp_delivery_extra_close(); ?>
-		<?php sscp_section_close(); ?>
-
-		<?php sscp_section_open( esc_html__( 'Gifting to a Recipient', 'relywp-store-credit-wallet' ), esc_html__( 'Let customers send the credit to someone else at checkout. Gifts are delivered as a credit voucher, so this requires credit vouchers to be enabled.', 'relywp-store-credit-wallet' ), '', 'voucher' ); ?>
-			<?php sscp_field_toggle( 'giftcard_allow_recipient', __( 'Allow sending store credit products as a gift to someone else', 'relywp-store-credit-wallet' ) ); ?>
-			<?php sscp_toggle_extra_open( 'giftcard_allow_recipient' ); ?>
-				<?php sscp_field_toggle( 'giftcard_allow_message', __( 'Allow a personal gift message', 'relywp-store-credit-wallet' ) ); ?>
-				<?php sscp_field_text( 'giftcard_gift_toggle_label', __( '"Send as a gift" label:', 'relywp-store-credit-wallet' ), __( 'The checkbox label shown on the product page.', 'relywp-store-credit-wallet' ) ); ?>
-				<?php sscp_field_text( 'giftcard_recipient_heading', __( 'Gift details heading:', 'relywp-store-credit-wallet' ), __( 'Shown above the recipient fields on the product page.', 'relywp-store-credit-wallet' ) ); ?>
-			<?php sscp_toggle_extra_close(); ?>
-		<?php sscp_section_close(); ?>
-
-	<?php sscp_toggle_extra_close(); ?>
 	<?php
 }

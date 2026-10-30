@@ -37,6 +37,11 @@ function sscp_settings_tab_pro_modules() {
             'icon'  => 'heart',
             'title' => __( 'Gifting', 'relywp-store-credit-wallet' ),
             'desc'  => __( 'Let customers send store credit to friends and family as a gift.', 'relywp-store-credit-wallet' ),
+        ),
+        array(
+            'icon'  => 'update',
+            'title' => __( 'Subscriptions', 'relywp-store-credit-wallet' ),
+            'desc'  => __( 'Pay for WooCommerce Subscriptions with store credit, use credit on renewals, and sell credit memberships.', 'relywp-store-credit-wallet' ),
         )
     );
     ?>

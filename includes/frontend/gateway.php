@@ -64,7 +64,7 @@ function sscp_load_credit_gateway_class() {
 				esc_url( admin_url( 'admin.php?page=sscp-settings' ) )
 			);
 			$this->has_fields = true;
-			$this->supports   = array( 'products', 'refunds' );
+			$this->supports   = sscp_credit_gateway_supports();
 
 			$this->init_form_fields();
 			$this->init_settings();
@@ -129,7 +129,16 @@ function sscp_load_credit_gateway_class() {
 
 			$payable = sscp_gateway_get_payable_total();
 			if ( $payable <= 0 ) {
-				return false;
+				/**
+				 * Filter whether the method is offered when there is nothing to charge today.
+				 *
+				 * Normally a zero total leaves the balance nothing to pay. A subscription
+				 * with a free trial is the exception: the customer is choosing how future
+				 * renewals will be paid, so the method must still be selectable.
+				 *
+				 * @param bool $allow Whether to offer the method. Default false.
+				 */
+				return (bool) apply_filters( 'sscp_credit_gateway_allow_zero_total', false );
 			}
 
 			return true;
@@ -201,6 +210,23 @@ function sscp_load_credit_gateway_class() {
 				return array( 'result' => 'failure' );
 			}
 
+			/**
+			 * Short-circuit payment processing.
+			 *
+			 * Return a WooCommerce payment result array to handle the request instead
+			 * of charging the balance - for example when WooCommerce Subscriptions
+			 * calls this with a subscription to switch its payment method to store
+			 * credit, where nothing is due today.
+			 *
+			 * @param array|null                $result  Null to continue normally.
+			 * @param WC_Order                  $order   Order (or subscription).
+			 * @param SSCP_Gateway_Store_Credit $gateway This gateway.
+			 */
+			$pre = apply_filters( 'sscp_credit_gateway_pre_process_payment', null, $order, $this );
+			if ( is_array( $pre ) ) {
+				return $pre;
+			}
+
 			$user_id = $order->get_user_id();
 			if ( ! $user_id ) {
 				wc_add_notice( __( 'You must be logged in to pay with store credit.', 'relywp-store-credit-wallet' ), 'error' );
@@ -266,13 +292,18 @@ function sscp_load_credit_gateway_class() {
 			}
 
 			if ( $funded_credit <= 0 ) {
-				$fee_removed = false;
-				foreach ( $order->get_items( 'fee' ) as $item_id => $fee_item ) {
-					if ( $fee_item->get_name() === sscp_get_credit_fee_label() && (float) $fee_item->get_total() < 0 ) {
-						$order->remove_item( $item_id );
-						$fee_removed = true;
-					}
+				$fee_removed = sscp_remove_credit_fee_items( $order );
+
+				// Credit already handed back after a failed payment: the discount it
+				// funded is gone, so drop the redemption record too. Otherwise the
+				// paid-order backstop (sscp_settle_restored_credit_on_paid()) would
+				// take that credit again on top of the full total charged here.
+				if ( $order->get_meta( '_sscp_credit_redeemed_restored' ) ) {
+					$order->delete_meta_data( '_sscp_credit_redeemed_restored' );
+					$order->update_meta_data( '_sscp_credit_redeemed', 0 );
+					$order->update_meta_data( '_sscp_credit_redeemed_breakdown', array( 'account' => 0 ) );
 				}
+
 				if ( $fee_removed ) {
 					$order->calculate_totals( true );
 				}
@@ -443,14 +474,65 @@ add_action( 'plugins_loaded', 'sscp_load_credit_gateway_class', 11 );
  * ---------------------------------------------------------------------- */
 
 /**
+ * The features the store credit gateway declares to WooCommerce.
+ *
+ * With WooCommerce Subscriptions active the gateway always declares the features
+ * a subscription already paid with store credit needs to stay manageable -
+ * cancelling, suspending, date and amount changes - so those subscriptions keep
+ * working whatever else is switched on. Offering the method for new subscriptions
+ * ('subscriptions') is added separately by the subscriptions module.
+ *
+ * @return string[]
+ */
+function sscp_credit_gateway_supports() {
+	$supports = array( 'products', 'refunds' );
+
+	if ( function_exists( 'wcs_is_subscription' ) ) {
+		$supports = array_merge(
+			$supports,
+			array(
+				'subscription_cancellation',
+				'subscription_suspension',
+				'subscription_reactivation',
+				'subscription_amount_changes',
+				'subscription_date_changes',
+				'subscription_payment_method_change_admin',
+				'multiple_subscriptions',
+			)
+		);
+	}
+
+	/**
+	 * Filter the features the store credit gateway supports.
+	 *
+	 * @param string[] $supports Feature names.
+	 */
+	return array_values( array_unique( (array) apply_filters( 'sscp_credit_gateway_supports', $supports ) ) );
+}
+
+/**
  * The order value (in the active currency) the gateway must charge.
+ *
+ * @return float
+ */
+function sscp_gateway_get_payable_total() {
+	/**
+	 * Filter the amount the store credit gateway would charge right now.
+	 *
+	 * @param float $payable Amount in the active currency.
+	 */
+	return (float) apply_filters( 'sscp_gateway_payable_total', sscp_gateway_calculate_payable_total() );
+}
+
+/**
+ * Work out the order value (in the active currency) the gateway must charge.
  *
  * Selecting the gateway suppresses the account-credit redemption discount fee, so
  * any fee currently applied is added back to reflect the full order value.
  *
  * @return float
  */
-function sscp_gateway_get_payable_total() {
+function sscp_gateway_calculate_payable_total() {
 	if ( function_exists( 'WC' ) && WC()->cart && ! WC()->cart->is_empty() ) {
 		$total = (float) WC()->cart->get_total( 'edit' );
 
@@ -477,7 +559,7 @@ function sscp_gateway_get_payable_total() {
 		$funded = $order->get_meta( '_sscp_credit_redeemed_restored' ) ? 0.0 : (float) $order->get_meta( '_sscp_credit_redeemed' );
 		if ( $funded <= 0 ) {
 			foreach ( $order->get_items( 'fee' ) as $fee_item ) {
-				if ( $fee_item->get_name() === sscp_get_credit_fee_label() && (float) $fee_item->get_total() < 0 ) {
+				if ( sscp_is_credit_fee_item( $fee_item ) ) {
 					$total += abs( (float) $fee_item->get_total() ) + abs( (float) $fee_item->get_total_tax() );
 				}
 			}
@@ -913,8 +995,22 @@ function sscp_register_credit_gateway_blocks() {
 					// back to the block total so "insufficient" compares against what the
 					// gateway would actually charge, not the discounted total.
 					'feeLabel'            => sscp_get_credit_fee_label(),
-					'supports'     => array( 'products' ),
+					// Mirrors the classic sscp_credit_gateway_allow_zero_total filter,
+					// e.g. so a free-trial subscription can still choose store credit
+					// for its future renewals.
+					'allowZeroTotal'      => (bool) apply_filters( 'sscp_credit_gateway_allow_zero_total', false ),
+					'supports'            => $this->get_supported_features(),
 				);
+			}
+
+			/**
+			 * Features the method supports on the block checkout - the same list the
+			 * classic gateway declares, so subscription carts see it too.
+			 *
+			 * @return string[]
+			 */
+			public function get_supported_features() {
+				return sscp_credit_gateway_supports();
 			}
 		}
 	}

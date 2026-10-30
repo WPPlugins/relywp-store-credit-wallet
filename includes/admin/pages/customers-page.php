@@ -224,7 +224,7 @@ class SSCP_Customers_List_Table extends WP_List_Table {
 	 */
 	protected function column_manage( $item ) {
 		$nonce = wp_create_nonce( 'sscp_manage_credit_action' );
-		return sscp_build_credit_actions_html( $item->ID, $nonce, 'compact' );
+		return sscp_build_credit_actions_html( $item->ID, $nonce, 'compact', $item->display_name ? $item->display_name : $item->user_login );
 	}
 
 	/**

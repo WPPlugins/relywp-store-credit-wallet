@@ -20,6 +20,7 @@ if ( is_admin() ) {
 	require_once SSCP_PLUGIN_PATH . 'includes/admin/pages/activity-page.php';
 	require_once SSCP_PLUGIN_PATH . 'includes/admin/pages/reports-page.php';
 	require_once SSCP_PLUGIN_PATH . 'includes/admin/user-profile.php';
+	require_once SSCP_PLUGIN_PATH . 'includes/admin/setup-wizard.php';
 }
 
 /* -------------------------------------------------------------------------
@@ -202,8 +203,14 @@ function sscp_enqueue_admin_assets( $hook ) {
 		'storeName' => get_bloginfo( 'name' ),
 		'rules'     => sscp_get_conditional_rules_js_config(),
 		'i18n'      => array(
-			'confirmDelete' => __( 'Are you sure you want to delete this?', 'relywp-store-credit-wallet' ),
-			'genericError'  => __( 'Something went wrong. Please try again.', 'relywp-store-credit-wallet' ),
+			'confirmDelete'   => __( 'Are you sure you want to delete this?', 'relywp-store-credit-wallet' ),
+			'genericError'    => __( 'Something went wrong. Please try again.', 'relywp-store-credit-wallet' ),
+			'unsavedIn'       => __( 'Unsaved changes in:', 'relywp-store-credit-wallet' ),
+			'unsavedTab'      => __( '(unsaved changes)', 'relywp-store-credit-wallet' ),
+			/* translators: %s: the text typed into the settings search box. */
+			'searchNoResults' => __( 'No settings match “%s”.', 'relywp-store-credit-wallet' ),
+			'searchHidden'    => __( 'Hidden until a related setting is turned on', 'relywp-store-credit-wallet' ),
+			'searchTab'       => __( 'Settings tab', 'relywp-store-credit-wallet' ),
 		),
 	) );
 
@@ -226,22 +233,28 @@ function sscp_enqueue_admin_assets( $hook ) {
 			// Otherwise the AJAX response updates the figures in place (see
 			// admin-customer.js) and a reload would only be jarring.
 			'reloadOnSuccess' => sscp_customer_credit_requires_reload( $current_page ),
+			// Amounts typed into the credit controls are in the base currency.
+			'currency'        => sscp_admin_base_currency_format(),
 			'strings'         => array(
-				'invalidAmount' => __( 'Please enter a valid amount.', 'relywp-store-credit-wallet' ),
-				'confirmRemove' => __( 'Are you sure you want to remove this credit?', 'relywp-store-credit-wallet' ),
-				'success'       => __( 'Credit updated.', 'relywp-store-credit-wallet' ),
-				'error'         => __( 'Error updating credit. Please try again.', 'relywp-store-credit-wallet' ),
-				'copied'        => __( 'Copied!', 'relywp-store-credit-wallet' ),
+				'invalidAmount'     => __( 'Please enter a valid amount.', 'relywp-store-credit-wallet' ),
+				'confirmRemove'     => __( 'Are you sure you want to remove this credit?', 'relywp-store-credit-wallet' ),
+				/* translators: 1: credit amount, 2: customer name. */
+				'confirmAddTo'      => __( 'Add %1$s of store credit to %2$s?', 'relywp-store-credit-wallet' ),
+				/* translators: 1: credit amount, 2: customer name. */
+				'confirmRemoveFrom' => __( 'Remove %1$s of store credit from %2$s?', 'relywp-store-credit-wallet' ),
+				'success'           => __( 'Credit updated.', 'relywp-store-credit-wallet' ),
+				'error'             => __( 'Error updating credit. Please try again.', 'relywp-store-credit-wallet' ),
+				'copied'            => __( 'Copied!', 'relywp-store-credit-wallet' ),
 			),
 		) );
 	}
 
-	// The Add/Remove Credit and Create Voucher forms use WooCommerce's AJAX
-	// customer search so any customer is findable - a plain <select> silently
-	// capped the list at 200 users. wc-enhanced-select is registered by
-	// WooCommerce on admin_init; woocommerce_admin_styles carries its select2
-	// theming.
-	if ( in_array( $current_page, array( 'sscp-customers', 'sscp-manage-credit', 'sscp-vouchers' ), true ) ) {
+	// The Add/Remove Credit and Create Voucher forms (and the Activity customer
+	// filter) use WooCommerce's AJAX customer search so any customer is findable -
+	// a plain <select> silently capped the list at 200 users. wc-enhanced-select is
+	// registered by WooCommerce on admin_init; woocommerce_admin_styles carries its
+	// select2 theming.
+	if ( in_array( $current_page, array( 'sscp-customers', 'sscp-manage-credit', 'sscp-vouchers', 'sscp-activity' ), true ) ) {
 		wp_enqueue_script( 'wc-enhanced-select' );
 		wp_enqueue_style( 'woocommerce_admin_styles' );
 	}
@@ -268,6 +281,34 @@ function sscp_customer_credit_requires_reload( $current_page ) {
 	$filter = isset( $_GET['credit_filter'] ) ? sanitize_key( wp_unslash( $_GET['credit_filter'] ) ) : '';
 
 	return in_array( $filter, array( 'has_credit', 'no_credit' ), true );
+}
+
+/**
+ * The shop's base-currency price format, for formatting amounts in admin scripts.
+ *
+ * Manual credit amounts are entered in the base currency, so a confirmation that
+ * repeats the amount back must not use a currency switcher's active currency.
+ *
+ * @return array symbol|position|decimals|decimalSep|thousandSep
+ */
+function sscp_admin_base_currency_format() {
+	if ( ! function_exists( 'get_woocommerce_currency_symbol' ) ) {
+		return array(
+			'symbol'      => '',
+			'position'    => 'left',
+			'decimals'    => 2,
+			'decimalSep'  => '.',
+			'thousandSep' => ',',
+		);
+	}
+
+	return array(
+		'symbol'      => html_entity_decode( get_woocommerce_currency_symbol( get_option( 'woocommerce_currency' ) ), ENT_QUOTES, 'UTF-8' ),
+		'position'    => (string) get_option( 'woocommerce_currency_pos', 'left' ),
+		'decimals'    => wc_get_price_decimals(),
+		'decimalSep'  => wc_get_price_decimal_separator(),
+		'thousandSep' => wc_get_price_thousand_separator(),
+	);
 }
 
 /**

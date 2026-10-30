@@ -39,6 +39,8 @@ function sscp_uninstall_cleanup_site() {
 		'sscp_fifo_active',
 		'sscp_fifo_db_version',
 		'sscp_fifo_apply_expiry_progress',
+		'sscp_setup_wizard',
+		'sscp_wcs_legacy_renewals_cleaned',
 		// The Store Credit gateway's settings, persisted by WooCommerce itself
 		// under woocommerce_{gateway_id}_settings.
 		'woocommerce_sscp_store_credit_settings',
@@ -50,6 +52,8 @@ function sscp_uninstall_cleanup_site() {
 	// Cached admin analytics. delete_transient() rather than delete_option() so it
 	// is also cleared when an external object cache is in use.
 	delete_transient( 'sscp_admin_analytics_snapshot' );
+	delete_transient( 'sscp_setup_wizard_redirect' );
+	delete_transient( 'sscp_subs_daily_check_synced' );
 
 	// Drop the custom tables (activity log + FIFO credit lots).
 	foreach ( array( 'sscp_log', 'sscp_credit_lots' ) as $table_suffix ) {
@@ -65,6 +69,7 @@ function sscp_uninstall_cleanup_site() {
 	// its own arguments. wp_clear_scheduled_hook() only matches argument-less
 	// events, so wp_unschedule_hook() is needed to remove them all.
 	wp_unschedule_hook( 'sscp_release_order_credit_hold' );
+	wp_unschedule_hook( 'sscp_subs_release_renewal_credit' );
 
 	// Cancel any queued Action Scheduler jobs in our group (FIFO sweeps/backfill).
 	if ( function_exists( 'as_unschedule_all_actions' ) ) {

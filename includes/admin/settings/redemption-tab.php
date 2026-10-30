@@ -95,7 +95,7 @@ function sscp_settings_tab_redemption() {
 		<?php sscp_redeem_way_open( esc_html__( 'Credit Dashboard', 'relywp-store-credit-wallet' ), esc_html__( 'A page in the customer\'s account area where they view their balance, see and copy voucher codes, and track every credit transaction. Anything they redeem on the cart also shows up here.', 'relywp-store-credit-wallet' ), esc_html__( 'Account balance & vouchers', 'relywp-store-credit-wallet' ) ); ?>
 			<p class="sscp-redeem-way-action">
 				<a href="#" class="sscp-switch-tab" data-target-tab="account">
-					<?php esc_html_e( 'Configure the Credit Dashboard', 'relywp-store-credit-wallet' ); ?>
+					<span><?php esc_html_e( 'Configure the Credit Dashboard', 'relywp-store-credit-wallet' ); ?></span>
 					<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
 				</a>
 			</p>

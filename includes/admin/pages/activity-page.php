@@ -19,6 +19,13 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 class SSCP_Activity_List_Table extends WP_List_Table {
 
 	/**
+	 * Active list filters (see sscp_get_activity_filters()).
+	 *
+	 * @var array
+	 */
+	protected $filters = array( 'customer' => 0 );
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -44,6 +51,7 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 			'type'     => esc_html__( 'Type', 'relywp-store-credit-wallet' ),
 			'amount'   => esc_html__( 'Amount', 'relywp-store-credit-wallet' ),
 			'balance'  => esc_html__( 'Balance After', 'relywp-store-credit-wallet' ),
+			'related'  => esc_html__( 'Order / Voucher', 'relywp-store-credit-wallet' ),
 			'note'     => esc_html__( 'Note', 'relywp-store-credit-wallet' ),
 		);
 	}
@@ -99,7 +107,8 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Customer column.
+	 * Customer column: links to the Customer Overview, plus a shortcut that
+	 * narrows the log to this customer.
 	 *
 	 * @param object $item Log row.
 	 * @return string
@@ -114,12 +123,23 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 			return esc_html__( 'Guest', 'relywp-store-credit-wallet' );
 		}
 
-		$edit_user = get_edit_user_link( $item->user_id );
-		if ( $edit_user ) {
-			return sprintf( '<a href="%s">%s</a>', esc_url( $edit_user ), esc_html( $user->display_name ) );
+		$filter_link = '';
+		if ( (int) $this->filters['customer'] !== (int) $item->user_id ) {
+			$filter_link = sprintf(
+				' <a class="sscp-activity-filter-customer" href="%1$s" title="%2$s"><span class="dashicons dashicons-filter" aria-hidden="true"></span><span class="screen-reader-text">%3$s</span></a>',
+				esc_url( sscp_activity_customer_url( $item->user_id ) ),
+				esc_attr__( 'Show only this customer’s activity', 'relywp-store-credit-wallet' ),
+				esc_html__( 'Show only this customer’s activity', 'relywp-store-credit-wallet' )
+			);
 		}
 
-		return esc_html( $user->display_name );
+		return sprintf(
+			'<a href="%1$s">%2$s</a>%3$s<br /><small class="sscp-activity-email">%4$s</small>',
+			esc_url( sscp_get_customer_overview_url( $item->user_id ) ),
+			esc_html( $user->display_name ),
+			$filter_link,
+			esc_html( $user->user_email )
+		);
 	}
 
 	/**
@@ -160,13 +180,25 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Note column.
+	 * Order / voucher column.
+	 *
+	 * @param object $item Log row.
+	 * @return string
+	 */
+	protected function column_related( $item ) {
+		return sscp_admin_log_links_html( $item );
+	}
+
+	/**
+	 * Note column, with the staff member who made the change when recorded.
 	 *
 	 * @param object $item Log row.
 	 * @return string
 	 */
 	protected function column_note( $item ) {
-		return esc_html( $item->note );
+		$actor = sscp_admin_log_actor_html( $item );
+
+		return esc_html( $item->note ) . ( $actor && '' !== $item->note ? '<br />' : '' ) . $actor;
 	}
 
 	/**
@@ -254,7 +286,8 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 		$current_page = $this->get_pagenum();
 		$offset       = ( $current_page - 1 ) * $per_page;
 
-		$filters              = sscp_get_activity_filters();
+		$filters                = sscp_get_activity_filters();
+		$this->filters          = $filters;
 		list( $where, $params ) = sscp_activity_filter_sql( $filters );
 
 		$count_params = array_merge( array( $log_table ), $params );
@@ -283,14 +316,15 @@ class SSCP_Activity_List_Table extends WP_List_Table {
  * These are read-only list filters (like the core search term), so no nonce is
  * required. Dates are validated to a strict Y-m-d shape.
  *
- * @return array { search: string, type: string, date_from: string, date_to: string }
+ * @return array { search: string, type: string, date_from: string, date_to: string, customer: int }
  */
 function sscp_get_activity_filters() {
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-	$search = isset( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : '';
-	$type   = isset( $_REQUEST['type_filter'] ) ? sanitize_key( wp_unslash( $_REQUEST['type_filter'] ) ) : '';
-	$from   = isset( $_REQUEST['sscp_from'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['sscp_from'] ) ) : '';
-	$to     = isset( $_REQUEST['sscp_to'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['sscp_to'] ) ) : '';
+	$search   = isset( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : '';
+	$type     = isset( $_REQUEST['type_filter'] ) ? sanitize_key( wp_unslash( $_REQUEST['type_filter'] ) ) : '';
+	$from     = isset( $_REQUEST['sscp_from'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['sscp_from'] ) ) : '';
+	$to       = isset( $_REQUEST['sscp_to'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['sscp_to'] ) ) : '';
+	$customer = isset( $_REQUEST['customer'] ) ? absint( $_REQUEST['customer'] ) : 0;
 	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 	if ( $from && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ) {
@@ -305,6 +339,23 @@ function sscp_get_activity_filters() {
 		'type'      => $type,
 		'date_from' => $from,
 		'date_to'   => $to,
+		'customer'  => $customer,
+	);
+}
+
+/**
+ * The Activity page narrowed to one customer.
+ *
+ * @param int $user_id User ID.
+ * @return string
+ */
+function sscp_activity_customer_url( $user_id ) {
+	return add_query_arg(
+		array(
+			'page'     => 'sscp-activity',
+			'customer' => absint( $user_id ),
+		),
+		admin_url( 'admin.php' )
 	);
 }
 
@@ -321,10 +372,35 @@ function sscp_activity_filter_sql( $filters ) {
 	$params = array();
 
 	if ( '' !== $filters['search'] ) {
-		$like     = '%' . $wpdb->esc_like( $filters['search'] ) . '%';
-		$where   .= ' AND ( type LIKE %s OR note LIKE %s )';
-		$params[] = $like;
-		$params[] = $like;
+		$like = '%' . $wpdb->esc_like( $filters['search'] ) . '%';
+
+		// Match the entry itself or the customer it belongs to: someone looking
+		// into a complaint usually has a name or an email, not a log type.
+		$match = 'type LIKE %s OR note LIKE %s OR user_id IN ( SELECT ID FROM %i WHERE user_login LIKE %s OR user_email LIKE %s OR display_name LIKE %s )';
+		array_push( $params, $like, $like, $wpdb->users, $like, $like, $like );
+
+		// "123" or "#123" also finds every entry recorded against that order. The
+		// number shown to customers can differ from the order ID (sequential order
+		// number plugins), so it is also resolved the way WooCommerce's order
+		// tracking form resolves it. "0" is skipped: entries with no order store
+		// order_id 0, so it would match all of them.
+		if ( preg_match( '/^#?(\d+)$/', trim( $filters['search'] ), $order_match ) && (int) $order_match[1] > 0 ) {
+			$number = (int) $order_match[1];
+
+			/** This filter is documented in woocommerce/includes/shortcodes/class-wc-shortcode-order-tracking.php */
+			$resolved = absint( apply_filters( 'woocommerce_shortcode_order_tracking_order_id', (string) $number ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own order-number lookup filter.
+
+			$match   .= ' OR order_id IN ( %d, %d )';
+			$params[] = $number;
+			$params[] = $resolved ? $resolved : $number;
+		}
+
+		$where .= ' AND ( ' . $match . ' )';
+	}
+
+	if ( ! empty( $filters['customer'] ) ) {
+		$where   .= ' AND user_id = %d';
+		$params[] = (int) $filters['customer'];
 	}
 
 	if ( '' !== $filters['type'] ) {
@@ -381,6 +457,158 @@ function sscp_activity_type_filter_options() {
 }
 
 /**
+ * Admin link to the order a log row was recorded against.
+ *
+ * Cached per request: a page of log rows often points at the same order more
+ * than once (a capture and its later refund).
+ *
+ * @param int $order_id Order ID.
+ * @return string Escaped HTML, or '' for no order.
+ */
+function sscp_admin_log_order_link( $order_id ) {
+	static $cache = array();
+
+	$order_id = absint( $order_id );
+	if ( ! $order_id ) {
+		return '';
+	}
+
+	if ( isset( $cache[ $order_id ] ) ) {
+		return $cache[ $order_id ];
+	}
+
+	$order = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
+
+	// A refund has no edit screen of its own; open the order it belongs to.
+	if ( $order instanceof WC_Order_Refund ) {
+		$order = wc_get_order( $order->get_parent_id() );
+	}
+
+	if ( $order instanceof WC_Order ) {
+		$html = sprintf(
+			'<a href="%s">%s</a>',
+			// Resolves to the HPOS orders screen or the legacy post editor, whichever the store uses.
+			esc_url( $order->get_edit_order_url() ),
+			/* translators: %s: order number. */
+			esc_html( sprintf( __( 'Order #%s', 'relywp-store-credit-wallet' ), $order->get_order_number() ) )
+		);
+	} else {
+		// The order has since been deleted. Keep its number so the entry can still be traced.
+		/* translators: %s: order ID. */
+		$html = esc_html( sprintf( __( 'Order #%s (deleted)', 'relywp-store-credit-wallet' ), $order_id ) );
+	}
+
+	$cache[ $order_id ] = $html;
+
+	return $html;
+}
+
+/**
+ * Admin link to the voucher a log row was recorded against.
+ *
+ * Links to the Vouchers list searched for the code rather than the coupon editor,
+ * which refuses to open a used or cancelled voucher (those sit in the trash).
+ *
+ * @param int $voucher_id Voucher (coupon) ID.
+ * @return string Escaped HTML, or '' for no voucher.
+ */
+function sscp_admin_log_voucher_link( $voucher_id ) {
+	static $cache = array();
+
+	$voucher_id = absint( $voucher_id );
+	if ( ! $voucher_id ) {
+		return '';
+	}
+
+	if ( isset( $cache[ $voucher_id ] ) ) {
+		return $cache[ $voucher_id ];
+	}
+
+	$voucher = function_exists( 'sscp_get_voucher' ) ? sscp_get_voucher( $voucher_id ) : null;
+
+	if ( $voucher && '' !== (string) $voucher->code ) {
+		$html = sprintf(
+			'<a href="%s" title="%s"><code>%s</code></a>',
+			esc_url(
+				add_query_arg(
+					array(
+						'page' => 'sscp-vouchers',
+						's'    => rawurlencode( $voucher->code ),
+					),
+					admin_url( 'admin.php' )
+				)
+			),
+			esc_attr__( 'View voucher', 'relywp-store-credit-wallet' ),
+			esc_html( $voucher->code )
+		);
+	} else {
+		$html = esc_html__( 'Voucher (deleted)', 'relywp-store-credit-wallet' );
+	}
+
+	$cache[ $voucher_id ] = $html;
+
+	return $html;
+}
+
+/**
+ * The order and/or voucher a log row was recorded against, as admin links.
+ *
+ * @param object $log Log row.
+ * @return string Escaped HTML.
+ */
+function sscp_admin_log_links_html( $log ) {
+	$links = array_filter(
+		array(
+			sscp_admin_log_order_link( isset( $log->order_id ) ? $log->order_id : 0 ),
+			sscp_admin_log_voucher_link( isset( $log->voucher_id ) ? $log->voucher_id : 0 ),
+		)
+	);
+
+	if ( ! $links ) {
+		return '&ndash;';
+	}
+
+	return '<span class="sscp-log-links">' . implode( '<br />', $links ) . '</span>';
+}
+
+/**
+ * Name of the staff member recorded against a log row.
+ *
+ * @param object $log Log row.
+ * @return string Plain text, or '' when none was recorded.
+ */
+function sscp_log_actor_name( $log ) {
+	$actor_id = sscp_log_actor_id( $log );
+	if ( ! $actor_id ) {
+		return '';
+	}
+
+	$actor = get_userdata( $actor_id );
+
+	/* translators: %d: user ID of a staff account that no longer exists. */
+	return $actor ? $actor->display_name : sprintf( __( 'Deleted user #%d', 'relywp-store-credit-wallet' ), $actor_id );
+}
+
+/**
+ * "By <staff member>" line for a log row.
+ *
+ * @param object $log Log row.
+ * @return string Escaped HTML, or '' when none was recorded.
+ */
+function sscp_admin_log_actor_html( $log ) {
+	$name = sscp_log_actor_name( $log );
+	if ( '' === $name ) {
+		return '';
+	}
+
+	return sprintf(
+		'<span class="sscp-log-actor">%s</span>',
+		/* translators: %s: name of the staff member who made the change. */
+		esc_html( sprintf( __( 'By %s', 'relywp-store-credit-wallet' ), $name ) )
+	);
+}
+
+/**
  * Render the Activity page.
  */
 function sscp_activity_page() {
@@ -394,14 +622,53 @@ function sscp_activity_page() {
 
 	$table->prepare_items();
 
-	$filters      = sscp_get_activity_filters();
-	$type_options = sscp_activity_type_filter_options();
-	$has_filters  = ( '' !== $filters['search'] || '' !== $filters['type'] || '' !== $filters['date_from'] || '' !== $filters['date_to'] );
+	$filters       = sscp_get_activity_filters();
+	$type_options  = sscp_activity_type_filter_options();
+	$has_filters   = ( '' !== $filters['search'] || '' !== $filters['type'] || '' !== $filters['date_from'] || '' !== $filters['date_to'] || $filters['customer'] );
+	$customer_user = $filters['customer'] ? get_userdata( $filters['customer'] ) : false;
 	?>
 	<div class="wrap sscp-admin-page">
+		<?php if ( $filters['customer'] ) : ?>
+			<div class="notice notice-info inline sscp-activity-customer-notice">
+				<p>
+					<?php if ( $customer_user ) : ?>
+						<?php
+						printf(
+							/* translators: 1: customer name, 2: customer email. */
+							esc_html__( 'Showing activity for %1$s (%2$s).', 'relywp-store-credit-wallet' ),
+							'<strong>' . esc_html( $customer_user->display_name ) . '</strong>',
+							esc_html( $customer_user->user_email )
+						);
+						?>
+						<a href="<?php echo esc_url( sscp_get_customer_overview_url( $customer_user->ID ) ); ?>"><?php esc_html_e( 'View customer', 'relywp-store-credit-wallet' ); ?></a>
+						&middot;
+					<?php else : ?>
+						<?php
+						/* translators: %d: user ID. */
+						echo esc_html( sprintf( __( 'Showing activity for user #%d, who no longer exists.', 'relywp-store-credit-wallet' ), $filters['customer'] ) );
+						?>
+					<?php endif; ?>
+					<a href="<?php echo esc_url( remove_query_arg( array( 'customer', 'paged' ) ) ); ?>"><?php esc_html_e( 'Show all customers', 'relywp-store-credit-wallet' ); ?></a>
+				</p>
+			</div>
+		<?php endif; ?>
+
 		<form method="get" class="sscp-activity-filter-form">
 			<input type="hidden" name="page" value="sscp-activity" />
 			<div class="sscp-activity-filters alignleft actions">
+				<label for="sscp-customer-filter" class="screen-reader-text"><?php esc_html_e( 'Filter by customer', 'relywp-store-credit-wallet' ); ?></label>
+				<select name="customer" id="sscp-customer-filter" class="wc-customer-search" style="width:240px;" data-placeholder="<?php esc_attr_e( 'All customers', 'relywp-store-credit-wallet' ); ?>" data-allow_clear="true">
+					<option value=""></option>
+					<?php if ( $customer_user ) : ?>
+						<option value="<?php echo esc_attr( $customer_user->ID ); ?>" selected="selected">
+							<?php
+							// Same "Name (#ID – email)" label WooCommerce's customer search returns.
+							echo esc_html( sprintf( '%1$s (#%2$d – %3$s)', $customer_user->display_name, $customer_user->ID, $customer_user->user_email ) );
+							?>
+						</option>
+					<?php endif; ?>
+				</select>
+
 				<label for="sscp-type-filter" class="screen-reader-text"><?php esc_html_e( 'Filter by type', 'relywp-store-credit-wallet' ); ?></label>
 				<select name="type_filter" id="sscp-type-filter">
 					<option value=""><?php esc_html_e( 'All types', 'relywp-store-credit-wallet' ); ?></option>
@@ -426,6 +693,7 @@ function sscp_activity_page() {
 					'type_filter' => $filters['type'],
 					'sscp_from'   => $filters['date_from'],
 					'sscp_to'     => $filters['date_to'],
+					'customer'    => $filters['customer'] ? (string) $filters['customer'] : '',
 				) ) );
 				?>
 			</div>
@@ -441,6 +709,7 @@ function sscp_activity_page() {
 				'type_filter' => $filters['type'],
 				'sscp_from'   => $filters['date_from'],
 				'sscp_to'     => $filters['date_to'],
+				'customer'    => $filters['customer'] ? (string) $filters['customer'] : '',
 			);
 			foreach ( $sscp_persist as $sscp_key => $sscp_val ) {
 				if ( '' !== $sscp_val ) {

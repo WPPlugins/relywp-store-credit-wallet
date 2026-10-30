@@ -24,6 +24,10 @@
 		initProgressPoller();
 		initGiftcardProductGenerator();
 		restoreActiveTab();
+		initSettingsSearch();
+		// Last, so the starting values it records include anything the
+		// initialisers above adjusted on load.
+		initUnsavedChanges();
 	} );
 
 	/**
@@ -1489,6 +1493,753 @@
 		} );
 
 		syncFields();
+	}
+
+	/**
+	 * A settings tab's sidebar label, without the PRO badge or status markers.
+	 *
+	 * @param {jQuery} $nav Sidebar tab link.
+	 * @return {string}
+	 */
+	function navTabLabel( $nav ) {
+		return $.trim( $nav.clone().children().remove().end().text() );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Unsaved changes
+	 *
+	 * Every settings tab lives in one form behind one save button, so an edit
+	 * made on one tab is easy to forget after moving to another, and leaving
+	 * the page used to drop it silently. Each tab's values are recorded once
+	 * the page has settled; a tab that no longer matches is marked in the
+	 * sidebar and listed in the save bar, and leaving the page asks first.
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * A tab's current values, one "name=value" entry per field.
+	 *
+	 * Unlike $.fn.serializeArray() this keeps disabled fields - some are
+	 * disabled while a credit type is off, which is not an edit on their tab -
+	 * and records unticked checkboxes, so ticking then unticking reads as
+	 * unchanged rather than as a field appearing and disappearing.
+	 *
+	 * @param {jQuery} $tab Settings tab panel.
+	 * @return {string[]}
+	 */
+	function tabFieldValues( $tab ) {
+		var values = [];
+
+		$tab.find( 'input[name], select[name], textarea[name]' ).each( function () {
+			var type = String( this.type || '' ).toLowerCase();
+			var value;
+
+			if ( 'submit' === type || 'button' === type || 'image' === type || 'file' === type ) {
+				return;
+			}
+
+			if ( 'checkbox' === type || 'radio' === type ) {
+				value = this.checked ? this.value : '';
+			} else if ( this.multiple ) {
+				value = ( $( this ).val() || [] ).join( ',' );
+			} else {
+				value = this.value;
+			}
+
+			values.push( this.name + '=' + value );
+		} );
+
+		return values;
+	}
+
+	/**
+	 * Copy every initialised rich-text editor's content into its textarea.
+	 */
+	function syncEditors() {
+		if ( window.tinymce && window.tinymce.triggerSave ) {
+			window.tinymce.triggerSave();
+		}
+	}
+
+	function initUnsavedChanges() {
+		var $form = $( '#sscp-settings-form' );
+		if ( ! $form.length ) {
+			return;
+		}
+
+		var i18n       = ( window.sscpSettings && window.sscpSettings.i18n ) || {};
+		var $tabs      = $form.find( '.sscp-settings-tab' );
+		var $navs      = $( '.sscp-vertical-tabs .nav-tab' );
+		var $bar       = $form.find( '.sscp-save-actions' );
+		var $status    = $bar.find( '.sscp-unsaved-status' );
+		var separator  = '\u0001';
+		var baseline   = {};
+		var dirty      = [];
+		var rendered   = '';
+		var submitting = false;
+		var timer      = null;
+
+		// A marker on each sidebar tab, shown while that tab has unsaved changes.
+		$navs.each( function () {
+			$( '<span class="sscp-tab-unsaved"></span>' )
+				.append( $( '<span class="screen-reader-text"></span>' ).text( ' ' + ( i18n.unsavedTab || '(unsaved changes)' ) ) )
+				.appendTo( this );
+		} );
+
+		syncEditors();
+		$tabs.each( function () {
+			baseline[ $( this ).data( 'tab' ) ] = tabFieldValues( $( this ) );
+		} );
+
+		function render() {
+			var signature = dirty.join( ',' );
+			if ( signature === rendered ) {
+				return;
+			}
+			rendered = signature;
+
+			$navs.each( function () {
+				$( this ).toggleClass( 'sscp-tab-dirty', -1 !== dirty.indexOf( String( $( this ).data( 'tab' ) ) ) );
+			} );
+
+			$bar.toggleClass( 'has-unsaved', dirty.length > 0 );
+			$status.empty();
+
+			if ( ! dirty.length ) {
+				$status.attr( 'hidden', 'hidden' );
+				return;
+			}
+
+			$status.append( $( '<span class="sscp-unsaved-label"></span>' ).text( i18n.unsavedIn || 'Unsaved changes in:' ) );
+
+			// Listed in sidebar order; each name jumps to its tab.
+			$navs.each( function () {
+				var key = String( $( this ).data( 'tab' ) );
+				if ( -1 === dirty.indexOf( key ) ) {
+					return;
+				}
+
+				$status.append( ' ' ).append(
+					$( '<button type="button" class="button-link sscp-switch-tab sscp-unsaved-tab"></button>' )
+						.attr( 'data-target-tab', key )
+						.text( navTabLabel( $( this ) ) )
+				);
+			} );
+
+			$status.removeAttr( 'hidden' );
+		}
+
+		function check() {
+			window.clearTimeout( timer );
+			timer = null;
+			syncEditors();
+
+			dirty = [];
+			$tabs.each( function () {
+				var key = $( this ).data( 'tab' );
+				if ( baseline[ key ] && tabFieldValues( $( this ) ).join( separator ) !== baseline[ key ].join( separator ) ) {
+					dirty.push( String( key ) );
+				}
+			} );
+
+			render();
+		}
+
+		function schedule() {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( check, 200 );
+		}
+
+		/*
+		 * A rich-text editor that starts after the values above were recorded
+		 * writes its content back in its own normalised form (paragraphs,
+		 * entities) on the next sync. While the field is untouched, take that
+		 * form as its starting value, so simply opening an email to read it
+		 * does not count as an edit.
+		 */
+		function adoptEditor( editor ) {
+			var el = editor.getElement ? editor.getElement() : null;
+			if ( ! el || ! el.name ) {
+				return;
+			}
+
+			var values = baseline[ $( el ).closest( '.sscp-settings-tab' ).data( 'tab' ) ];
+			var prefix = el.name + '=';
+
+			if ( ! values ) {
+				return;
+			}
+
+			for ( var i = 0; i < values.length; i++ ) {
+				if ( 0 === values[ i ].indexOf( prefix ) ) {
+					if ( values[ i ] === prefix + el.value ) {
+						editor.save();
+						values[ i ] = prefix + el.value;
+					}
+					return;
+				}
+			}
+		}
+
+		function watchEditor( editor ) {
+			var adopted = false;
+			var adopt   = function () {
+				if ( ! adopted ) {
+					adopted = true;
+					adoptEditor( editor );
+				}
+			};
+
+			if ( editor.initialized ) {
+				adopt();
+			} else {
+				editor.on( 'init', adopt );
+			}
+
+			editor.on( 'input change keyup undo redo ExecCommand', schedule );
+		}
+
+		if ( window.tinymce ) {
+			$.each( window.tinymce.get ? window.tinymce.get() : [], function ( i, editor ) {
+				watchEditor( editor );
+			} );
+
+			// Email editors are created on demand when their card is first opened.
+			if ( window.tinymce.on ) {
+				window.tinymce.on( 'AddEditor', function ( e ) {
+					watchEditor( e.editor );
+				} );
+			}
+		}
+
+		// Clicks cover changes that fire no input event: repeater rows added or
+		// removed, colour picker drags, rule value chips.
+		$form.on( 'input change keyup click', schedule );
+		$( document ).on( 'sscp:cardchange', schedule );
+
+		$form.on( 'submit', function () {
+			submitting = true;
+		} );
+
+		// Back to this page from the bfcache after a save: track again.
+		window.addEventListener( 'pageshow', function ( event ) {
+			if ( event.persisted ) {
+				submitting = false;
+			}
+		} );
+
+		window.addEventListener( 'beforeunload', function ( event ) {
+			if ( submitting ) {
+				return;
+			}
+
+			check();
+
+			if ( dirty.length ) {
+				event.preventDefault();
+				// Older browsers only prompt when returnValue is set.
+				event.returnValue = '';
+			}
+		} );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Settings search
+	 *
+	 * Finds a setting by what it is called, without knowing which tab it is
+	 * on. Every tab is already in the page, so the index is built from the
+	 * rendered labels and descriptions - there is nothing to keep in step on
+	 * the server.
+	 * ------------------------------------------------------------------ */
+
+	function initSettingsSearch() {
+		var $wrap    = $( '.sscp-settings-search' );
+		var $input   = $wrap.find( '.sscp-settings-search-input' );
+		var $results = $wrap.find( '.sscp-settings-search-results' );
+
+		if ( ! $input.length ) {
+			return;
+		}
+
+		var i18n    = ( window.sscpSettings && window.sscpSettings.i18n ) || {};
+		var index   = null;
+		var matches = [];
+		var active  = -1;
+
+		function clean( text ) {
+			return $.trim( String( text || '' ).replace( /\s+/g, ' ' ) );
+		}
+
+		/**
+		 * A field label's own words: the text before its control, or after it
+		 * for a toggle (whose switch comes first) - never a unit suffix such
+		 * as "days" or the options of a select inside it.
+		 */
+		function labelText( label ) {
+			var before  = '';
+			var after   = '';
+			var crossed = false;
+
+			$.each( label ? label.childNodes : [], function ( i, node ) {
+				var $node = 1 === node.nodeType ? $( node ) : null;
+
+				if ( $node && ( $node.is( 'input, select, textarea' ) || $node.find( 'input, select, textarea' ).length ) ) {
+					crossed = true;
+					return;
+				}
+
+				if ( crossed ) {
+					after += node.textContent;
+				} else {
+					before += node.textContent;
+				}
+			} );
+
+			return ( clean( before ) || clean( after ) ).replace( /\s*:$/, '' );
+		}
+
+		function subtabButton( $panel ) {
+			return $panel.closest( '.sscp-subtabs' ).find( '.sscp-subtab[data-subtab="' + $panel.data( 'subtab' ) + '"]' );
+		}
+
+		/**
+		 * Where an element sits: tab › sub-tab › section (or email).
+		 */
+		function contextFor( $el, tabLabel ) {
+			var parts    = [ tabLabel ];
+			var $panel   = $el.closest( '.sscp-subtab-panel' );
+			var $email   = $el.closest( '.sscp-email-accordion' );
+			var $section = $el.closest( '.sscp-settings-section' );
+
+			if ( $panel.length ) {
+				var $button = subtabButton( $panel );
+				parts.push( clean( $button.find( '.sscp-subtab-text' ).text() || $button.text() ) );
+			}
+
+			if ( $email.length ) {
+				parts.push( clean( $email.find( '.sscp-email-accordion-titles strong' ).first().text() ) );
+			} else if ( $section.length ) {
+				parts.push( clean( $section.children( '.sscp-settings-section-header' ).find( 'h4' ).first().text() ) );
+			}
+
+			return $.grep( parts, function ( part ) {
+				return !! part;
+			} ).join( ' › ' );
+		}
+
+		function buildIndex() {
+			var entries = [];
+
+			$( '.sscp-vertical-tabs .nav-tab' ).each( function () {
+				var $nav     = $( this );
+				var key      = String( $nav.data( 'tab' ) );
+				var $tab     = $( '.sscp-settings-tab[data-tab="' + key + '"]' );
+				var tabLabel = navTabLabel( $nav );
+				var seen     = [];
+
+				var add = function ( entry ) {
+					entry.tab  = key;
+					entry.$tab = $tab;
+					entries.push( entry );
+				};
+
+				add( {
+					kind: 'tab',
+					$el: $tab,
+					title: tabLabel,
+					desc: clean( $tab.children( 'p' ).first().text() ),
+					context: clean( $nav.prevAll( '.sscp-tabs-group-label' ).first().text() ) || i18n.searchTab || ''
+				} );
+
+				$tab.find( '.sscp-subtab' ).each( function () {
+					add( {
+						kind: 'subtab',
+						$el: $( this ),
+						title: clean( $( this ).find( '.sscp-subtab-text' ).text() || $( this ).text() ),
+						desc: '',
+						context: tabLabel
+					} );
+				} );
+
+				$tab.find( '.sscp-settings-section' ).each( function () {
+					var $header = $( this ).children( '.sscp-settings-section-header' );
+					var title   = clean( $header.find( 'h4' ).first().text() );
+
+					if ( title ) {
+						add( {
+							kind: 'section',
+							$el: $( this ),
+							title: title,
+							desc: clean( $header.children( 'p' ).first().text() ),
+							context: contextFor( $( this ).parent(), tabLabel )
+						} );
+					}
+				} );
+
+				$tab.find( '.sscp-email-accordion' ).each( function () {
+					add( {
+						kind: 'section',
+						$el: $( this ),
+						title: clean( $( this ).find( '.sscp-email-accordion-titles strong' ).first().text() ),
+						desc: clean( $( this ).find( '.sscp-email-accordion-desc' ).first().text() ),
+						context: contextFor( $( this ).parent(), tabLabel )
+					} );
+				} );
+
+				$tab.find( 'input[name], select[name], textarea[name]' ).each( function () {
+					var $control = $( this );
+
+					// An email's on/off switch is found through the email itself.
+					if ( 'hidden' === this.type || $control.closest( '.sscp-email-accordion-header' ).length ) {
+						return;
+					}
+
+					var $row = $control.closest( '.sscp-field-editor, p, li' );
+					if ( ! $row.length || ! $.contains( $tab[ 0 ], $row[ 0 ] ) || -1 !== seen.indexOf( $row[ 0 ] ) ) {
+						return;
+					}
+					seen.push( $row[ 0 ] );
+
+					var title = labelText( $row.find( 'label' ).get( 0 ) );
+					if ( ! title ) {
+						return;
+					}
+
+					add( {
+						kind: 'field',
+						$el: $row,
+						$control: $control,
+						title: title,
+						desc: clean( $row.find( '.description' ).first().text() ),
+						context: contextFor( $row, tabLabel )
+					} );
+				} );
+			} );
+
+			$.each( entries, function ( i, entry ) {
+				entry.order   = i;
+				entry.titleLc = entry.title.toLowerCase();
+				entry.hay     = ( entry.title + ' ' + entry.desc + ' ' + entry.context ).toLowerCase();
+			} );
+
+			return entries;
+		}
+
+		/**
+		 * Whether a result can be shown as it stands, or is hidden because a
+		 * setting it depends on is off. Sub-tabs and collapsed emails do not
+		 * count as hidden - opening them is part of going to the result.
+		 */
+		function isAvailable( entry ) {
+			var $nav = $( '.sscp-vertical-tabs .nav-tab[data-tab="' + entry.tab + '"]' );
+			if ( ! $nav.length || $nav.hasClass( 'sscp-hidden' ) ) {
+				return false;
+			}
+
+			if ( 'tab' === entry.kind ) {
+				return true;
+			}
+
+			var available = true;
+
+			entry.$el.parentsUntil( entry.$tab ).addBack().each( function () {
+				var $node = $( this );
+
+				if ( $node.hasClass( 'sscp-subtab-panel' ) ) {
+					if ( subtabButton( $node ).hasClass( 'sscp-hidden' ) ) {
+						available = false;
+						return false;
+					}
+					return;
+				}
+
+				if ( $node.hasClass( 'sscp-email-accordion-body' ) ) {
+					return;
+				}
+
+				if ( $node.hasClass( 'sscp-hidden' ) || 'none' === this.style.display ) {
+					available = false;
+					return false;
+				}
+			} );
+
+			return available;
+		}
+
+		function search( query ) {
+			var phrase = query.toLowerCase();
+			var words  = $.grep( phrase.split( /\s+/ ), function ( word ) {
+				return !! word;
+			} );
+			var found  = [];
+
+			index = index || buildIndex();
+
+			$.each( index, function ( i, entry ) {
+				for ( var w = 0; w < words.length; w++ ) {
+					if ( -1 === entry.hay.indexOf( words[ w ] ) ) {
+						return;
+					}
+				}
+
+				var score     = 0;
+				var at        = entry.titleLc.indexOf( phrase );
+				var available = isAvailable( entry );
+
+				if ( 0 === at ) {
+					score += 8;
+				} else if ( at > 0 ) {
+					score += 5;
+				}
+
+				if ( words.every( function ( word ) {
+					return -1 !== entry.titleLc.indexOf( word );
+				} ) ) {
+					score += 3;
+				}
+
+				if ( 'tab' === entry.kind ) {
+					score += 2;
+				} else if ( 'field' !== entry.kind ) {
+					score += 1;
+				}
+
+				if ( ! available ) {
+					score -= 10;
+				}
+
+				found.push( { entry: entry, score: score, available: available } );
+			} );
+
+			found.sort( function ( a, b ) {
+				return ( b.score - a.score ) || ( a.entry.order - b.entry.order );
+			} );
+
+			return found.slice( 0, 12 );
+		}
+
+		/**
+		 * Text with each searched word wrapped in <mark>, built as DOM nodes so
+		 * nothing in a label is ever parsed as HTML.
+		 */
+		function highlight( text, words ) {
+			var fragment = document.createDocumentFragment();
+			var pattern  = $.map( words, function ( word ) {
+				return word.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+			} ).join( '|' );
+			var last     = 0;
+			var match;
+
+			if ( pattern ) {
+				var re = new RegExp( pattern, 'gi' );
+
+				while ( null !== ( match = re.exec( text ) ) ) {
+					var mark = document.createElement( 'mark' );
+
+					fragment.appendChild( document.createTextNode( text.slice( last, match.index ) ) );
+					mark.textContent = match[ 0 ];
+					fragment.appendChild( mark );
+					last = match.index + match[ 0 ].length;
+				}
+			}
+
+			fragment.appendChild( document.createTextNode( text.slice( last ) ) );
+
+			return fragment;
+		}
+
+		function close() {
+			$results.attr( 'hidden', 'hidden' );
+			$input.attr( 'aria-expanded', 'false' ).removeAttr( 'aria-activedescendant' );
+			active = -1;
+		}
+
+		function render() {
+			var query = $.trim( $input.val() );
+			var words = $.grep( query.toLowerCase().split( /\s+/ ), function ( word ) {
+				return !! word;
+			} );
+
+			$results.empty();
+			active = -1;
+			$input.removeAttr( 'aria-activedescendant' );
+
+			if ( query.length < 2 ) {
+				matches = [];
+				close();
+				return;
+			}
+
+			matches = search( query );
+
+			if ( ! matches.length ) {
+				$( '<div class="sscp-search-empty"></div>' )
+					.text( ( i18n.searchNoResults || 'No settings match “%s”.' ).replace( '%s', function () {
+						return query;
+					} ) )
+					.appendTo( $results );
+			}
+
+			$.each( matches, function ( i, match ) {
+				var $option = $( '<div class="sscp-search-result" role="option" aria-selected="false"></div>' )
+					.attr( 'id', 'sscp-search-option-' + i )
+					.attr( 'data-index', i )
+					.toggleClass( 'is-unavailable', ! match.available );
+
+				$( '<span class="sscp-search-result-title"></span>' ).append( highlight( match.entry.title, words ) ).appendTo( $option );
+				$( '<span class="sscp-search-result-context"></span>' ).text( match.entry.context ).appendTo( $option );
+
+				if ( ! match.available ) {
+					$( '<span class="sscp-search-result-hint"></span>' ).text( i18n.searchHidden || '' ).appendTo( $option );
+				}
+
+				$results.append( $option );
+			} );
+
+			$results.removeAttr( 'hidden' );
+			$input.attr( 'aria-expanded', 'true' );
+		}
+
+		function setActive( i ) {
+			var $options = $results.find( '.sscp-search-result' );
+			if ( ! $options.length ) {
+				return;
+			}
+
+			active = ( i + $options.length ) % $options.length;
+			$options.removeClass( 'is-active' ).attr( 'aria-selected', 'false' );
+
+			var $option = $options.eq( active ).addClass( 'is-active' ).attr( 'aria-selected', 'true' );
+			$input.attr( 'aria-activedescendant', $option.attr( 'id' ) );
+			$option[ 0 ].scrollIntoView( { block: 'nearest' } );
+		}
+
+		/**
+		 * Go to a result: open its tab, sub-tab or email, scroll it into view
+		 * and flash it. A setting that is hidden by another one points at the
+		 * nearest thing on screen - usually the switch that reveals it.
+		 */
+		function reveal( entry ) {
+			var $el = entry.$el;
+
+			switchToTab( entry.tab );
+
+			if ( 'subtab' === entry.kind ) {
+				if ( ! $el.hasClass( 'sscp-hidden' ) ) {
+					$el.trigger( 'click' );
+				}
+			} else {
+				var $panel = $el.closest( '.sscp-subtab-panel' );
+				var $email = $el.closest( '.sscp-email-accordion' );
+
+				if ( $panel.length ) {
+					var $button = subtabButton( $panel );
+					if ( $button.length && ! $button.hasClass( 'sscp-hidden' ) && ! $button.hasClass( 'is-active' ) ) {
+						$button.trigger( 'click' );
+					}
+				}
+
+				if ( $email.length && ! $email.hasClass( 'is-open' ) && ! $email.hasClass( 'sscp-hidden' ) ) {
+					$email.children( '.sscp-email-accordion-header' ).trigger( 'click' );
+				}
+			}
+
+			if ( 'tab' === entry.kind ) {
+				scrollToSettingsTop();
+				return;
+			}
+
+			var $target = $el;
+			while ( $target.length && ! $target.is( entry.$tab ) && ! $target.is( ':visible' ) ) {
+				$target = $target.parent();
+			}
+
+			if ( ! $target.length || $target.is( entry.$tab ) ) {
+				scrollToSettingsTop();
+				return;
+			}
+
+			$( 'html, body' ).stop().animate( { scrollTop: Math.max( 0, $target.offset().top - 120 ) }, 250 );
+
+			$target.removeClass( 'sscp-search-flash' );
+			window.setTimeout( function () {
+				$target.addClass( 'sscp-search-flash' );
+			}, 20 );
+			window.setTimeout( function () {
+				$target.removeClass( 'sscp-search-flash' );
+			}, 2200 );
+
+			var control = entry.$control && entry.$control.get( 0 );
+			if ( control && $target.is( $el ) && $( control ).is( ':visible' ) && ! control.disabled ) {
+				try {
+					control.focus( { preventScroll: true } );
+				} catch ( err ) {
+					control.focus();
+				}
+			}
+		}
+
+		function choose( i ) {
+			var match = matches[ i ];
+			if ( ! match ) {
+				return;
+			}
+
+			close();
+			reveal( match.entry );
+		}
+
+		$input.on( 'input', render );
+
+		$input.on( 'focus', function () {
+			if ( $.trim( $input.val() ).length >= 2 ) {
+				render();
+			}
+		} );
+
+		$input.on( 'keydown', function ( e ) {
+			var isOpen = ! $results.is( '[hidden]' );
+
+			switch ( e.which ) {
+				case 40: // Down.
+					e.preventDefault();
+					if ( ! isOpen ) {
+						render();
+					}
+					setActive( active + 1 );
+					break;
+				case 38: // Up.
+					e.preventDefault();
+					setActive( active - 1 );
+					break;
+				case 13: // Enter.
+					e.preventDefault();
+					if ( isOpen ) {
+						choose( active >= 0 ? active : 0 );
+					}
+					break;
+				case 27: // Escape.
+					if ( isOpen ) {
+						e.preventDefault();
+						close();
+					}
+					break;
+			}
+		} );
+
+		// Keep focus in the box while a result is clicked.
+		$results.on( 'mousedown', '.sscp-search-result', function ( e ) {
+			e.preventDefault();
+		} );
+
+		$results.on( 'click', '.sscp-search-result', function () {
+			choose( parseInt( $( this ).attr( 'data-index' ), 10 ) );
+		} );
+
+		$( document ).on( 'mousedown', function ( e ) {
+			if ( ! $( e.target ).closest( '.sscp-settings-search' ).length ) {
+				close();
+			}
+		} );
 	}
 
 } )( jQuery );

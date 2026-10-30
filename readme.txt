@@ -1,10 +1,10 @@
-=== RelyWP: Simple Store Credit for WooCommerce ===
-Contributors: elliotvs, relywp, freemius
+=== RelyWP: Simple Store Credit - Wallet System for WooCommerce ===
+Contributors: elliotvs, relywp
 Tags: store credit, wallet, account credit, vouchers, cashback
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -20,7 +20,7 @@ A dedicated "Store Credit" page appears under My Account where customers can vie
 
 Admins get a clear settings area and tools to adjust balances, manage vouchers, refund to credit, and review a complete activity log.
 
-[youtube https://www.youtube.com/watch?v=bZARkqw9erc]
+[youtube https://www.youtube.com/watch?v=JbT0KFVoZ48]
 
 = Store Credit & Wallet - Free Features =
 
@@ -81,6 +81,7 @@ Credit vouchers are stored as standard WooCommerce coupons, so you can manage th
 - Bulk credit tools to grant credit to customers by role
 - Discounts on bulk and fixed voucher purchases
 - Customer gifting (buy a gift, gift from balance, or gift a voucher)
+- WooCommerce Subscriptions: pay for subscriptions with store credit, use credit towards renewals, sell credit memberships, and send low-balance reminders
 
 <a href="https://relywp.com/plugins/simple-store-credit-woocommerce/">Try PRO free for 7 days</a> - and get 50% off with code: LAUNCH50
 
@@ -111,7 +112,7 @@ RelyWP Store Credit for WooCommerce is designed to be a lightweight, easy-to-use
 
 1. Upload the plugin folder to `/wp-content/plugins/`.
 2. Activate the plugin through the *Plugins* menu in WordPress.
-3. Go to **Store Credit → Settings** to configure.
+3. The setup wizard opens to walk you through the key settings. You can reopen it, or configure everything directly, under **Store Credit → Settings**.
 
 == Frequently Asked Questions ==
 
@@ -135,7 +136,7 @@ After activating, go to Store Credit → Settings:
 
 Sensible defaults are applied out of the box, so it works as soon as it's activated.
 
-= How do customers earn store credit? =
+= How do customers earn WooCommerce store credit? =
 
 There are several ways to add credit to a customer's balance:
 
@@ -173,7 +174,7 @@ PRO adds Cashback and Gift Credit sections to the dashboard.
 
 Vouchers are stored as standard WooCommerce coupons, so you can view and manage them from WooCommerce → Marketing → Coupons. You can set a code prefix for auto-generated vouchers and configure a template coupon whose restrictions (product/category limits, minimum spend, usage limits, etc.) are copied to every new voucher.
 
-= Do customers need an account to use store credit? =
+= Do customers need an account to use their WooCommerce store credit? =
 
 Yes, for redeeming. Account balances belong to a user account, and the Credit Redemption Tool at the cart and checkout is only shown to logged-in customers, so a shopper has to be signed in to apply their balance or pick a voucher from their account.
 
@@ -256,6 +257,26 @@ Please report security bugs found in the source code of the RelyWP Store Credit 
 7. Reports & Analytics - credit issued, redeemed, and outstanding over time.
 
 == Changelog ==
+
+= Version 1.1.0 - 30th October 2026 =
+* New: (PRO) WooCommerce Subscriptions module, off by default. Customers can pay for subscriptions with their store credit balance, with each renewal charged automatically; store credit can be applied to renewals paid by another method, always or when the customer opts in; subscription products can add store credit on every payment ("credit memberships"); and customers can be emailed before a renewal their balance will not cover.
+* New: (PRO) Emails for renewals paid with store credit, store credit renewals that fail, and low balances before a renewal.
+* New: (PRO) Option to stop subscription renewals earning cashback.
+* New: Setup wizard. A guided walkthrough opens after the plugin is first activated and explains each key decision in plain language with live previews: credit types and naming, ways customers get credit (refunds, top-ups, gift cards, cashback), how they spend it, the look of the checkout tool and Store Credit page, emails and PRO extras. It can create a "Buy Store Credit" page and a first gift card product, then finishes with a summary of your program, one-click test credit to try the checkout yourself, and suggested next steps. Reopen it any time from the Settings page.
+* New: GDPR / privacy support. Store credit balances, vouchers and activity history are included in WordPress's Export Personal Data tool, and the Erase Personal Data tool anonymises a customer's store credit history (amounts are kept so reports still add up). Customers with an unspent balance or voucher have their data retained until it is spent. Suggested privacy policy text is added under Settings → Privacy.
+* New: Settings search. Type in the box above the settings tabs to find a setting by its name or description; choosing a result opens its tab (and sub-tab or email) and highlights it. Settings that are hidden until another setting is turned on are flagged as such.
+* New: The settings page marks tabs that have unsaved changes, lists them beside the Save button, and asks before you leave the page without saving.
+* New: The Activity log can be filtered to a single customer, and its search now also matches customer names, emails and order numbers.
+* New: Activity log and Customer Overview entries link to the order or voucher they belong to, and record which staff member made a manual adjustment or another change from the admin. The Activity CSV export includes these as new columns at the end.
+* Tweak: Customer names in the Activity log now open the Customer Overview, and the Customer Overview links to the customer's full activity history.
+* Tweak: Adding or removing credit from the Customers list (including pressing Enter in the amount box) now asks for confirmation, naming the customer and the amount.
+* Tweak: Store credit already applied to a subscription renewal is carried over to the checkout when the customer pays for the renewal themselves.
+* Tweak: The Store Credit payment method now stays manageable (cancel, suspend, change dates) on subscriptions that use it.
+* Fix: Store credit applied at checkout for a subscription product was also saved on the subscription, so every renewal was discounted by credit that had only been deducted once. Existing subscriptions affected by this are corrected at their next renewal, and renewal orders already waiting for payment are corrected automatically when a store manager next uses the WordPress admin.
+* Fix: Store credit held by an unpaid order is returned to the customer when checkout is retried for that order, or when the order is trashed or deleted.
+* Fix: With FOX / WOOCS Currency Switcher, completing an order in another currency made the rest of that request convert that currency 1:1 (for example cashback on a completed £120 order was credited as $12 instead of $15.84). The shop's base currency is now read from the switcher's base-currency setting, which it does not change.
+* Fix: Store credit emails, including the preview email from the settings page, are now sent through WooCommerce's mailer, so the WooCommerce email styles are applied and they come from the store's "From" name and address in the WooCommerce email settings.
+* Fix: Editing an ordinary product (simple, variable, grouped or external) hid the SKU and stock management fields on its Inventory tab, along with Inventory fields added by other plugins. The store credit product editor now also loads only when store credit products are enabled, or for a product that already is one.
 
 = Version 1.0.1 - 20th September 2026 =
 * Official release.

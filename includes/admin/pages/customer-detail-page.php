@@ -68,20 +68,29 @@ function sscp_get_user_credit_totals( $user_id ) {
 /**
  * Build the reusable inline "manage credit" control markup.
  *
- * @param int    $user_id User ID.
- * @param string $nonce   Manage-credit nonce.
- * @param string $context 'compact' (list table) or 'panel' (sidebar).
+ * @param int         $user_id       User ID.
+ * @param string      $nonce         Manage-credit nonce.
+ * @param string      $context       'compact' (list table) or 'panel' (sidebar).
+ * @param string|null $customer_name Customer display name, when the caller already has it.
  * @return string
  */
-function sscp_build_credit_actions_html( $user_id, $nonce, $context = 'compact' ) {
+function sscp_build_credit_actions_html( $user_id, $nonce, $context = 'compact', $customer_name = null ) {
 	$user_id      = absint( $user_id );
 	$panel        = ( 'panel' === $context );
 	$add_class    = $panel ? 'button button-primary sscp-add-credit' : 'button button-small sscp-add-credit';
 	$remove_class = $panel ? 'button sscp-remove-credit' : 'button button-small sscp-remove-credit';
 
+	if ( null === $customer_name ) {
+		$user          = get_userdata( $user_id );
+		$customer_name = $user ? ( $user->display_name ? $user->display_name : $user->user_login ) : '';
+	}
+
+	// The name and context let admin-customer.js confirm a change with the
+	// customer it applies to - in the Customers list every row has these
+	// controls, so it is easy to type into the wrong one.
 	ob_start();
 	?>
-	<div class="sscp-credit-actions" data-user-id="<?php echo esc_attr( $user_id ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>">
+	<div class="sscp-credit-actions" data-user-id="<?php echo esc_attr( $user_id ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-customer="<?php echo esc_attr( $customer_name ); ?>" data-context="<?php echo esc_attr( $panel ? 'panel' : 'compact' ); ?>">
 		<div class="sscp-credit-controls">
 			<input type="number" class="sscp-credit-input" placeholder="0.00" min="0" step="0.01" />
 			<input type="text" class="sscp-credit-reason" placeholder="<?php esc_attr_e( 'Reason (optional)', 'relywp-store-credit-wallet' ); ?>" />
@@ -145,7 +154,9 @@ function sscp_customer_detail_page() {
 		);
 	}
 
-	$credit_log = sscp_get_user_log( $user_id, 15, 0 );
+	$log_limit  = 15;
+	$credit_log = sscp_get_user_log( $user_id, $log_limit, 0 );
+	$log_total  = count( $credit_log ) < $log_limit ? count( $credit_log ) : sscp_count_user_log( $user_id );
 	$vouchers   = sscp_get_user_vouchers( $user_id, 'any' );
 
 	$registered_date = $user->user_registered ? date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) : '';
@@ -257,6 +268,7 @@ function sscp_customer_detail_page() {
 									<th><?php esc_html_e( 'Type', 'relywp-store-credit-wallet' ); ?></th>
 									<th><?php esc_html_e( 'Amount', 'relywp-store-credit-wallet' ); ?></th>
 									<th><?php esc_html_e( 'Balance After', 'relywp-store-credit-wallet' ); ?></th>
+									<th><?php esc_html_e( 'Order / Voucher', 'relywp-store-credit-wallet' ); ?></th>
 									<th><?php esc_html_e( 'Note', 'relywp-store-credit-wallet' ); ?></th>
 								</tr>
 							</thead>
@@ -265,6 +277,28 @@ function sscp_customer_detail_page() {
 							</tbody>
 						</table>
 					</div>
+					<?php if ( $log_total > 0 ) : ?>
+						<p class="sscp-cd-activity-footer">
+							<?php if ( $log_total > count( $credit_log ) ) : ?>
+								<span>
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: 1: number of entries shown, 2: total number of entries. */
+											__( 'Showing the %1$s most recent of %2$s entries.', 'relywp-store-credit-wallet' ),
+											number_format_i18n( count( $credit_log ) ),
+											number_format_i18n( $log_total )
+										)
+									);
+									?>
+								</span>
+							<?php endif; ?>
+							<a href="<?php echo esc_url( sscp_activity_customer_url( $user_id ) ); ?>">
+								<?php esc_html_e( 'View all activity, search and export', 'relywp-store-credit-wallet' ); ?>
+								<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
+							</a>
+						</p>
+					<?php endif; ?>
 				</div>
 
 				<?php if ( $expiring_on ) : ?>
@@ -369,7 +403,7 @@ function sscp_customer_detail_page() {
  */
 function sscp_customer_detail_allowed_html() {
 	return array(
-		'div'    => array( 'class' => true, 'data-user-id' => true, 'data-nonce' => true ),
+		'div'    => array( 'class' => true, 'data-user-id' => true, 'data-nonce' => true, 'data-customer' => true, 'data-context' => true ),
 		'input'  => array( 'type' => true, 'class' => true, 'placeholder' => true, 'min' => true, 'step' => true, 'value' => true ),
 		'button' => array( 'type' => true, 'class' => true ),
 		'span'   => array( 'class' => true ),
@@ -384,7 +418,7 @@ function sscp_customer_detail_allowed_html() {
  */
 function sscp_build_customer_detail_credit_rows( $logs ) {
 	if ( empty( $logs ) ) {
-		return '<tr><td colspan="5">' . esc_html__( 'No credit activity yet.', 'relywp-store-credit-wallet' ) . '</td></tr>';
+		return '<tr><td colspan="6">' . esc_html__( 'No credit activity yet.', 'relywp-store-credit-wallet' ) . '</td></tr>';
 	}
 
 	$rows = '';
@@ -393,14 +427,18 @@ function sscp_build_customer_detail_credit_rows( $logs ) {
 		$amount_cl = $amount >= 0 ? 'sscp-amount-positive' : 'sscp-amount-negative';
 		$amount_h  = sprintf( '<span class="%s">%s%s</span>', esc_attr( $amount_cl ), $amount >= 0 ? '+' : '', wp_kses_post( sscp_format_credit( $amount ) ) );
 		$type      = ucfirst( str_replace( '_', ' ', $log->type ) );
+		$actor     = sscp_admin_log_actor_html( $log );
 
 		$rows .= sprintf(
-			'<tr><td>%s</td><td><span class="sscp-credit-type">%s</span></td><td>%s</td><td>%s</td><td>%s</td></tr>',
+			'<tr><td>%s</td><td><span class="sscp-credit-type">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s%s%s</td></tr>',
 			esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $log->created_at ) ),
 			esc_html( $type ),
 			$amount_h,
 			wp_kses_post( sscp_format_credit( $log->balance_after ) ),
-			esc_html( $log->note )
+			sscp_admin_log_links_html( $log ),
+			esc_html( $log->note ),
+			$actor && '' !== $log->note ? '<br />' : '',
+			$actor
 		);
 	}
 

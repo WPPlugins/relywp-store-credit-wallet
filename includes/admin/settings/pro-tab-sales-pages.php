@@ -191,6 +191,36 @@ function sscp_pro_sales_page_gifting() {
 }
 
 /**
+ * Subscriptions sales page.
+ */
+function sscp_pro_sales_page_subscriptions() {
+	?>
+	<div class="sscp-pro-sales-page">
+
+		<?php
+		sscp_pro_sales_page_hero(
+			'🔁',
+			esc_html__( 'Subscriptions', 'relywp-store-credit-wallet' ),
+			esc_html__( 'Connect store credit to WooCommerce Subscriptions: customers can pay for subscriptions from their balance, put credit towards renewals, and buy memberships that top up their credit every month.', 'relywp-store-credit-wallet' )
+		);
+		?>
+
+		<div class="sscp-pro-sales-features">
+			<?php
+			sscp_pro_sales_feature_card( 'update', esc_html__( 'Pay Renewals from the Balance', 'relywp-store-credit-wallet' ), esc_html__( 'Customers choose store credit as a subscription payment method and every renewal is charged to their balance automatically.', 'relywp-store-credit-wallet' ) );
+			sscp_pro_sales_feature_card( 'money-alt', esc_html__( 'Credit Towards Renewals', 'relywp-store-credit-wallet' ), esc_html__( 'Use the balance to pay part or all of each renewal, with only the remainder charged to the card.', 'relywp-store-credit-wallet' ) );
+			sscp_pro_sales_feature_card( 'groups', esc_html__( 'Credit Memberships', 'relywp-store-credit-wallet' ), esc_html__( 'Sell subscriptions that add store credit to the customer\'s balance on every payment.', 'relywp-store-credit-wallet' ) );
+			sscp_pro_sales_feature_card( 'email', esc_html__( 'Renewal Emails', 'relywp-store-credit-wallet' ), esc_html__( 'Low-balance reminders before a renewal, plus emails when credit pays for a renewal or a renewal fails.', 'relywp-store-credit-wallet' ) );
+			?>
+		</div>
+
+		<?php sscp_pro_sales_page_cta(); ?>
+
+	</div>
+	<?php
+}
+
+/**
  * Cashback sales page.
  */
 function sscp_pro_sales_page_cashback() {

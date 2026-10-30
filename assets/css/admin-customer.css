@@ -191,10 +191,24 @@
 }
 
 .sscp-customer-detail__toolbar .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
 	width: 16px;
 	height: 16px;
 	font-size: 16px;
-	line-height: 16px;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-customer-detail__toolbar .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 .sscp-customer-hero {
@@ -631,10 +645,15 @@
 }
 
 .sscp-cd-tab .dashicons {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	width: 18px;
 	height: 18px;
 	font-size: 18px;
-	line-height: 18px;
+	line-height: 1;
+	position: relative;
+	top: -1px;
 	flex: 0 0 auto;
 }
 
@@ -687,4 +706,44 @@
 	.sscp-cd-tab {
 		padding: 10px;
 	}
+}
+
+/* Customer Overview: link from the recent credit activity to the full log */
+.sscp-cd-activity-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	margin: 10px 2px 0;
+	color: var(--sscp-muted);
+}
+
+.sscp-cd-activity-footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.sscp-cd-activity-footer a .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-cd-activity-footer a .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }

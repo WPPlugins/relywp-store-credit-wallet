@@ -853,7 +853,7 @@ function sscp_migration_enqueue_assets( $hook ) {
  */
 function sscp_render_migration_admin_page() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) {
-		wp_die( __( 'You do not have permission to access this page.', 'relywp-store-credit-wallet' ) );
+		wp_die( esc_html__( 'You do not have permission to access this page.', 'relywp-store-credit-wallet' ) );
 	}
 
 	$active_plugins = sscp_migration_get_active_plugins();

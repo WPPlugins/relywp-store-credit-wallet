@@ -17,11 +17,12 @@
 /* Shared settings section boxes */
 .sscp-settings-section {
 	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
 	padding: 18px;
 	margin: 18px 0;
 	box-sizing: border-box;
+	box-shadow: 0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 
 .sscp-settings-section--master {
@@ -38,28 +39,30 @@
 	display: block;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
-	border-bottom: 1px solid #f0f0f1;
+	border-bottom: 1px solid #f1ede4;
 }
 
 .sscp-settings-section-header h4 {
 	margin: 0 0 5px;
-	color: #1d2327;
+	color: #1c1a16;
 	font-size: 16px;
-	font-weight: 600;
+	font-weight: 700;
 	line-height: 1.35;
 }
 
 .sscp-settings-section-header p {
 	margin: 0;
-	color: #646970;
-	font-size: 13px;
-	line-height: 1.5;
+	color: #6f6a60;
+	font-size: 13.5px;
+	line-height: 1.55;
 	max-width: 1000px;
 }
 
 .sscp-settings-section > h4:first-child {
 	margin: 0 0 14px;
+	color: #1c1a16;
 	font-size: 15px;
+	font-weight: 700;
 	line-height: 1.3;
 }
 
@@ -67,121 +70,324 @@
 	margin-bottom: 0;
 }
 
-/* Credit Redemption tab - one box holding the numbered "ways to redeem" list */
-.sscp-redeem-ways {
-	counter-reset: sscp-redeem-way;
+/*
+ * Feature cards - the setup wizard's card layout, so a feature looks the same
+ * in both places: an icon, a title, a short description and a switch, with the
+ * feature's options underneath while it is on. Group cards head a set of
+ * options with no switch; static cards point to settings kept elsewhere.
+ */
+.sscp-settings-section.sscp-feature-card {
+	padding: 0;
+	border: 1.5px solid #e9e4d9;
+	transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-.sscp-redeem-way {
-	counter-increment: sscp-redeem-way;
-	display: flex;
-	align-items: flex-start;
-	gap: 16px;
-	padding: 18px 0;
-	border-top: 1px solid #f0f0f1;
+.sscp-settings-section.sscp-feature-card.is-on {
+	border-color: #e8d39a;
 }
 
-.sscp-settings-section-header + .sscp-redeem-way {
-	padding-top: 0;
-	border-top: none;
+.sscp-settings-section.sscp-feature-card.is-static {
+	border-style: dashed;
+	background: transparent;
+	box-shadow: none;
 }
 
-.sscp-redeem-way:last-child {
-	padding-bottom: 0;
+/* The heading is a <label>, which the settings page forces to display: block. */
+.sscp-settings-wrap .sscp-feature-card-head {
+	margin: 0;
+	padding: 18px 20px;
+	color: #3f3c35;
+	line-height: 1.5;
+	cursor: pointer;
 }
 
-.sscp-redeem-way-number {
-	flex: 0 0 auto;
+.sscp-settings-wrap .sscp-feature-card.is-group .sscp-feature-card-head,
+.sscp-settings-wrap .sscp-feature-card.is-static .sscp-feature-card-head {
+	cursor: default;
+}
+
+.sscp-feature-card-head-inner {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	border-radius: 50%;
+	gap: 16px;
+}
+
+.sscp-feature-card-icon {
+	display: grid;
+	flex: 0 0 44px;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	background: #f4f1ea;
+	color: #8b8170;
+	transition: background 0.25s ease, color 0.25s ease;
+}
+
+.sscp-feature-card-icon .sscp-icon {
+	width: 22px;
+	height: 22px;
+}
+
+.sscp-feature-card.is-on .sscp-feature-card-icon {
 	background: linear-gradient(135deg, #b8860b, #8a6209);
 	color: #fff;
-	font-size: 13px;
-	font-weight: 700;
-	line-height: 1;
 }
 
-.sscp-redeem-way-number::before {
-	content: counter(sscp-redeem-way);
+.sscp-feature-card.is-group .sscp-feature-card-icon {
+	background: #fbf5e6;
+	color: #8a6209;
 }
 
-.sscp-redeem-way-body {
-	flex: 1 1 auto;
+.sscp-feature-card-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 3px;
 	min-width: 0;
 }
 
-.sscp-redeem-way-header {
-	margin-bottom: 10px;
-}
-
-.sscp-redeem-way-header h4 {
+.sscp-feature-card-title {
 	display: flex;
-	align-items: center;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 8px;
-	margin: 0 0 5px;
-	color: #1d2327;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: 1.35;
+	color: #1c1a16;
+	font-size: 15.5px;
+	font-weight: 700;
+	line-height: 1.4;
 }
 
-.sscp-redeem-way-header p {
-	margin: 0;
-	color: #646970;
-	font-size: 13px;
-	line-height: 1.5;
-	max-width: 1000px;
+.sscp-feature-card-desc {
+	color: #6f6a60;
+	font-size: 13.5px;
+	font-weight: 400;
+	line-height: 1.55;
 }
 
-.sscp-redeem-way-scope {
-	display: inline-block;
-	padding: 2px 9px;
-	border-radius: 10px;
-	background: #f6f7f7;
-	border: 1px solid #dcdcde;
-	color: #646970;
+.sscp-feature-card-tag {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #e9f8ef;
+	color: #067647;
 	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.3px;
-	line-height: 1.7;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1.5;
 	white-space: nowrap;
 }
 
-.sscp-redeem-way-body > p:last-child,
-.sscp-redeem-way-body .sscp-toggle-extra-settings > p:last-child {
-	margin-bottom: 0;
+.sscp-feature-card-tag--muted {
+	background: #f1efe9;
+	color: #6f6a60;
 }
 
-.sscp-redeem-way-action {
+.sscp-feature-card-head .sscp-toggle-switch {
+	flex: 0 0 auto;
 	margin: 0;
 }
 
-.sscp-redeem-way-action a {
+/* Options: lined up with the title, like the wizard. */
+.sscp-feature-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 0 20px 20px 80px;
+}
+
+.sscp-feature-card-body--flush {
+	padding-left: 20px;
+}
+
+.sscp-settings-tab .sscp-feature-card-body > *,
+.sscp-settings-tab .sscp-feature-card-body > .description {
+	margin: 0;
+}
+
+.sscp-settings-tab .sscp-feature-card-body p > .description:last-child {
+	margin-bottom: 0;
+}
+
+/* Toggles inside a card: the wizard's tinted rows, with the switch on the right. */
+.sscp-settings-tab .sscp-feature-card-body .sscp-field-toggle {
+	position: relative;
+	padding: 12px 78px 12px 14px;
+	border-radius: 12px;
+	background: #faf8f3;
+	transition: background 0.15s ease;
+}
+
+.sscp-settings-tab .sscp-feature-card-body .sscp-field-toggle:hover {
+	background: #f5f2ea;
+}
+
+.sscp-settings-wrap .sscp-feature-card-body .sscp-field-toggle label {
+	color: #1c1a16;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.45;
+	cursor: pointer;
+}
+
+.sscp-feature-card-body .sscp-field-toggle .sscp-toggle-switch {
+	position: absolute;
+	top: 50%;
+	right: 14px;
+	margin: -12px 0 0;
+}
+
+.sscp-settings-tab .sscp-feature-card-body .sscp-field-toggle .description {
+	margin: 2px 0 0;
+}
+
+/* A nested options box is tinted, so its toggle rows turn white. */
+.sscp-feature-card-body .sscp-toggle-extra-settings {
+	margin: 0;
+}
+
+.sscp-settings-tab .sscp-feature-card-body .sscp-toggle-extra-settings .sscp-field-toggle {
+	background: #fff;
+}
+
+.sscp-settings-tab .sscp-feature-card-body .sscp-settings-warning {
+	margin: 0;
+}
+
+/* Worked examples, as in the wizard. */
+.sscp-settings-tab .sscp-feature-card-example {
+	padding: 12px 14px;
+	border: 1px solid #f1ede4;
+	border-radius: 12px;
+	background: #f8f6f1;
+	color: #3f3c35;
+	font-size: 13.5px;
+	line-height: 1.65;
+}
+
+.sscp-feature-card-example-tag {
+	display: inline-block;
+	margin-right: 6px;
+	padding: 1px 7px;
+	border-radius: 6px;
+	background: #1f1b14;
+	color: #fff;
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	line-height: 1.6;
+	text-transform: uppercase;
+	vertical-align: 1px;
+}
+
+.sscp-feature-card-amount {
+	color: #1c1a16;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A link to settings on another tab. */
+.sscp-feature-card-link a {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
+	gap: 4px;
+	color: #8a6209;
+	font-size: 14px;
 	font-weight: 600;
 	text-decoration: none;
+	transition: color 0.15s ease;
 }
 
-.sscp-redeem-way-action a:hover {
-	text-decoration: underline;
+.sscp-feature-card-link a:hover,
+.sscp-feature-card-link a:focus {
+	color: #b8860b;
 }
 
-.sscp-redeem-way-action .dashicons {
-	font-size: 16px;
+.sscp-feature-card-link .dashicons {
 	width: 16px;
 	height: 16px;
+	font-size: 16px;
+	transition: transform 0.15s ease;
+}
+
+.sscp-feature-card-link a:hover .dashicons {
+	transform: translateX(2px);
+}
+
+/* Cards side by side, e.g. the two credit systems. */
+.sscp-feature-card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+	margin: 0 0 18px;
+}
+
+.sscp-feature-card-grid > .sscp-feature-card {
+	margin: 0;
+}
+
+/* A heading over a run of cards, like the wizard's sub-headings. */
+.sscp-settings-tab .sscp-settings-subhead {
+	margin: 26px 0 4px;
+	color: #1c1a16;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.sscp-settings-tab > p:first-of-type + .sscp-settings-subhead {
+	margin-top: 4px;
+}
+
+.sscp-settings-tab .sscp-settings-subhead-desc {
+	margin: 0 0 14px;
+	color: #6f6a60;
+	font-size: 13.5px;
+	line-height: 1.55;
+}
+
+/* Fields side by side, e.g. a minimum and a maximum. */
+.sscp-field-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 14px 20px;
+}
+
+.sscp-settings-tab .sscp-field-row > p {
+	margin: 0;
+}
+
+/* A plain-English note, like the wizard's tips. */
+.sscp-settings-tab .sscp-settings-tip {
+	padding: 12px 14px;
+	border: 1px solid #f0e2bb;
+	border-radius: 10px;
+	background: #fffaf0;
+	color: #5b4a1f;
+	font-size: 13.5px;
+	line-height: 1.55;
 }
 
 @media (max-width: 782px) {
-	.sscp-redeem-way {
+
+	.sscp-settings-wrap .sscp-feature-card-head {
+		padding: 16px;
+	}
+
+	.sscp-feature-card-head-inner {
 		gap: 12px;
+	}
+
+	.sscp-feature-card-icon {
+		flex-basis: 38px;
+		width: 38px;
+		height: 38px;
+	}
+
+	.sscp-feature-card-body,
+	.sscp-feature-card-body--flush {
+		padding: 0 16px 16px;
 	}
 }
 
@@ -192,10 +398,11 @@
 
 .sscp-delay-section {
 	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
 	padding: 18px;
 	margin: 18px 0;
+	box-shadow: 0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 
 .sscp-delay-section--master {
@@ -206,22 +413,22 @@
 	display: block;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
-	border-bottom: 1px solid #f0f0f1;
+	border-bottom: 1px solid #f1ede4;
 }
 
 .sscp-delay-section-header h4 {
 	margin: 0 0 5px;
-	color: #1d2327;
+	color: #1c1a16;
 	font-size: 16px;
-	font-weight: 600;
+	font-weight: 700;
 	line-height: 1.35;
 }
 
 .sscp-delay-section-header p {
 	margin: 0;
-	color: #646970;
-	font-size: 13px;
-	line-height: 1.5;
+	color: #6f6a60;
+	font-size: 13.5px;
+	line-height: 1.55;
 	max-width: 1000px;
 }
 
@@ -268,9 +475,9 @@
 	column-gap: 14px;
 	min-height: 42px;
 	padding: 7px 10px 7px 14px;
-	border: 1px solid #dfe3e8;
-	border-radius: 6px;
-	background: #fbfcfd;
+	border: 1.5px solid #e3ded2;
+	border-radius: 10px;
+	background: #faf8f3;
 }
 
 .sscp-delay-method-name {
@@ -447,10 +654,10 @@
 	display: flex;
 	align-items: center;
 	gap: 14px;
-	background: #fff7ed;
-	border: 1px solid #c3d9f7;
-	border-left: 4px solid #0073aa;
-	border-radius: 4px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-left: 4px solid #b8860b;
+	border-radius: 10px;
 	padding: 14px 18px;
 	margin-bottom: 24px;
 }
@@ -459,7 +666,7 @@
 	font-size: 28px;
 	width: 28px;
 	height: 28px;
-	color: #0073aa;
+	color: #b8860b;
 	flex-shrink: 0;
 }
 
@@ -491,50 +698,50 @@
 	gap: 10px;
 	margin: 0 0 16px;
 	padding: 12px 14px;
-	background: #fcf9e8;
-	border: 1px solid #f0e6a6;
-	border-left: 4px solid #dba617;
-	border-radius: 4px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-radius: 10px;
 }
 
 .sscp-settings-warning .dashicons {
 	flex-shrink: 0;
 	margin-top: 1px;
-	color: #dba617;
+	color: #b8860b;
 }
 
 .sscp-settings-warning p {
 	margin: 0;
-	color: #6a5a10;
-	font-size: 13px;
+	color: #5b4a1f;
+	font-size: 13.5px;
+	line-height: 1.55;
 }
 
 /* Red, more serious variant - e.g. an option being switched off destructively. */
 .sscp-settings-warning--danger {
-	background: #fcf0f1;
-	border-color: #f0b8bd;
-	border-left-color: #d63638;
+	background: #fef3f2;
+	border-color: #f6cfcb;
 }
 
 .sscp-settings-warning--danger .dashicons {
-	color: #d63638;
+	color: #d92d20;
 }
 
 .sscp-settings-warning--danger p {
-	color: #8a1f22;
+	color: #912018;
 }
 
 /* Untracked-credit sync tool. */
 .sscp-untracked-sync {
 	margin: 16px 0 4px;
-	padding: 12px 14px;
-	background: #f6f7f7;
-	border: 1px solid #dcdcde;
-	border-radius: 4px;
+	padding: 14px 16px;
+	background: #faf8f3;
+	border: 1px solid #f1ede4;
+	border-radius: 12px;
 }
 
 .sscp-untracked-sync h4 {
 	margin: 0 0 6px;
+	color: #1c1a16;
 }
 
 .sscp-untracked-sync .description {
@@ -557,7 +764,7 @@
 
 .sscp-progress-track {
 	height: 10px;
-	background: #dcdcde;
+	background: #e8e2d5;
 	border-radius: 999px;
 	overflow: hidden;
 }
@@ -565,7 +772,7 @@
 .sscp-progress-bar {
 	width: 0;
 	height: 100%;
-	background: #2271b1;
+	background: linear-gradient(90deg, #d4a017, #b8860b);
 	border-radius: 999px;
 	transition: width .4s ease;
 }
@@ -576,7 +783,7 @@
 
 .sscp-progress-text {
 	margin: 6px 0 0;
-	color: #646970;
+	color: #6f6a60;
 	font-size: 12px;
 }
 
@@ -596,7 +803,7 @@
 }
 
 .sscp-category-expiry-suffix {
-	color: #646970;
+	color: #6f6a60;
 	font-size: 13px;
 }
 
@@ -613,10 +820,11 @@
 	gap: 18px;
 	background: linear-gradient(135deg, #b8860b 0%, #8a6209 100%);
 	color: #fff;
-	border-radius: 8px;
+	border-radius: 12px;
 	padding: 28px 24px;
 	margin-top: 27px;
 	margin-bottom: 25px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
 }
 
 .sscp-pro-sales-hero-icon {
@@ -669,48 +877,55 @@
 	align-items: flex-start;
 	gap: 12px;
 	background: #fff;
-	border: 1px solid #e5e7eb;
-	border-radius: 6px;
+	border: 1px solid #e9e4d9;
+	border-radius: 12px;
 	padding: 14px 16px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, .04), 0 4px 14px rgba(28, 26, 22, .04);
 }
 
 .sscp-pro-sales-feature .dashicons {
-	color: #b8860b;
+	display: grid;
+	place-items: center;
+	color: #8a6209;
+	background: #fbf5e6;
+	border-radius: 10px;
 	font-size: 20px;
-	width: 20px;
-	height: 20px;
+	width: 36px;
+	height: 36px;
 	flex-shrink: 0;
-	margin-top: 4px;
+	margin-top: 0;
 }
 
 .sscp-pro-sales-feature strong {
 	display: block;
-	font-size: 13px;
+	font-size: 13.5px;
 	margin-bottom: 4px;
-	color: #1d2327;
+	color: #1c1a16;
 }
 
 .sscp-pro-sales-feature p {
 	margin: 0;
-	font-size: 12px;
-	color: #646970;
-	line-height: 1.5;
+	font-size: 12.5px;
+	color: #6f6a60;
+	line-height: 1.55;
 }
 
 /* "What you can configure" config card */
 .sscp-pro-sales-config {
-	background: #f6f7f7;
-	border: 1px solid #e5e7eb;
-	border-radius: 6px;
+	background: #faf8f3;
+	border: 1px solid #f1ede4;
+	border-radius: 12px;
 	padding: 18px 22px;
 	margin-bottom: 24px;
 }
 
 .sscp-pro-sales-config h4 {
 	margin: 0 0 12px;
-	font-size: 13px;
-	font-weight: 600;
-	color: #1d2327;
+	font-size: 12.5px;
+	font-weight: 700;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: #9c968a;
 }
 
 .sscp-pro-sales-config ul {
@@ -721,8 +936,8 @@
 }
 
 .sscp-pro-sales-config ul li {
-	font-size: 12px;
-	color: #50575e;
+	font-size: 12.5px;
+	color: #3f3c35;
 	margin-bottom: 5px;
 	break-inside: avoid;
 	line-height: 1.4;
@@ -733,10 +948,9 @@
 	display: flex;
 	align-items: center;
 	gap: 20px;
-	background: #fff;
-	border: 1px solid #e5e7eb;
-	border-left: 4px solid #b8860b;
-	border-radius: 6px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-radius: 12px;
 	padding: 18px 22px;
 }
 
@@ -747,14 +961,14 @@
 .sscp-pro-sales-cta-text strong {
 	display: block;
 	font-size: 14px;
-	color: #1d2327;
+	color: #1c1a16;
 	margin-bottom: 4px;
 }
 
 .sscp-pro-sales-cta-text p {
 	margin: 0;
-	font-size: 12px;
-	color: #646970;
+	font-size: 12.5px;
+	color: #6f6a60;
 }
 
 .sscp-pro-sales-cta .button-hero {
@@ -768,9 +982,11 @@
 
 .sscp-pro-sales-cta .button-hero:hover,
 .sscp-pro-sales-cta .button-hero:focus {
-	background: #5a6fd6;
-	border-color: #4f63c9;
+	background: #72c84b;
+	border-color: #3b781f;
 	color: #fff;
+	transform: translateY(-1px);
+	box-shadow: 0 4px 12px rgba(59, 120, 31, 0.3);
 }
 
 .sscp-premium-overlay {
@@ -791,21 +1007,21 @@
 	text-align: center;
 	padding: 30px;
 	background: white;
-	border: 2px solid #0073aa;
-	border-radius: 8px;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+	border: 1.5px solid #e3ded2;
+	border-radius: 12px;
+	box-shadow: 0 4px 14px rgba(28, 26, 22, 0.08);
 	max-width: 400px;
 }
 
 .sscp-premium-notice h3 {
 	margin-top: 0;
-	color: #0073aa;
+	color: #1c1a16;
 	font-size: 18px;
 }
 
 .sscp-premium-notice p {
 	margin-bottom: 20px;
-	color: #666;
+	color: #6f6a60;
 }
 
 /* Settings page styles */
@@ -816,57 +1032,74 @@
 .sscp-settings-wrap h3 {
     font-size: 24px;
     margin-top: 25px;
-    color: #494949;
+    color: #1c1a16;
 }
 
 /* Ensure each section heading in the main area has clear separation */
 .sscp-settings-main h3 {
 	margin-top: 39px;           /* extra space from previous section */
 	padding-top: 12px;          /* breathing room above the text */
-	border-top: 1px solid #e2e2e2; /* clear visual divider */
+	border-top: 1px solid #e9e4d9; /* clear visual divider */
 	clear: both;                /* avoid float overlap from controls */
 }
 
-/* Tighter first heading in each tab if needed */
+/* Tighter first heading in each tab */
+.sscp-settings-tab > h3:first-child,
 .sscp-settings-tab h3:first-of-type {
-	margin-top: 10px;
-	margin-bottom: 10px;
+	margin-top: 0;
+	margin-bottom: 6px;
 	padding-top: 0;
 	border-top: 0;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #1c1a16;
+}
+
+.sscp-settings-tab > p:first-of-type {
+	margin-top: 0;
+	margin-bottom: 18px;
+	color: #6f6a60;
+	font-size: 14px;
+	line-height: 1.55;
 }
 
 /* Ensure divider appears before Advanced Settings block heading */
 .sscp-settings-main .sscp-settings-tab .sscp-advanced-settings > h3 {
-	border-top: 1px solid #e2e2e2;
+	border-top: 1px solid #e9e4d9;
 	padding-top: 12px;
 	margin-top: 34px;
 }
 
 .sscp-accordion-section {
-  border: 1px solid #c5c5c5;
-  border-radius: 6px;
+  border: 1px solid #e3ded2;
+  border-radius: 12px;
   margin-bottom: 20px;
   background: #fff;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  box-shadow: 0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 
 .sscp-settings-tab .sscp-accordion:not(.sscp-earn-accordion):not(.sscp-cr-item) {
 	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	border: 1.5px solid #e3ded2;
+	border-radius: 12px;
 	margin: 18px 0;
 	box-sizing: border-box;
+	overflow: hidden;
+	box-shadow: 0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 
 .sscp-settings-tab .sscp-accordion:not(.sscp-earn-accordion):not(.sscp-cr-item) > .sscp-accordion-header {
 	background: #fff;
 	border: 0;
-	border-bottom: 1px solid #dcdcde;
+	border-bottom: 1px solid #f1ede4;
 	border-radius: 0;
 	margin: 0;
 	padding: 14px 18px;
+	color: #1c1a16;
 	font-size: 15px;
+	font-weight: 700;
 	line-height: 1.3;
 }
 
@@ -879,15 +1112,15 @@
 
 .sscp-settings-tab .sscp-cr-item {
 	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	border: 1.5px solid #e3ded2;
+	border-radius: 12px;
 	margin: 18px 0;
 	box-sizing: border-box;
 }
 
 .sscp-settings-tab .sscp-cr-item > .sscp-accordion-header {
 	border: 0;
-	border-bottom: 1px solid #dcdcde;
+	border-bottom: 1px solid #f1ede4;
 	margin: 0;
 }
 
@@ -920,26 +1153,30 @@
 /* Earn tab accordion: match Rewards tab item styling */
 .sscp-earn-accordion {
   background: #fff;
-	border: 1px solid #dcdcde;
-  border-radius: 8px;
+	border: 1.5px solid #e3ded2;
+  border-radius: 12px;
   margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(28,26,22,.04);
+  overflow: hidden;
 }
 
 .sscp-earn-accordion .sscp-accordion-header {
   gap: 12px;
-  padding: 14px 16px;
-  background: #f8f9fa;
+  padding: 14px 18px;
+  background: #fff;
   border: 0;
-  border-bottom: 1px solid #ececec;
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-bottom: 1px solid #f1ede4;
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
   margin-bottom: 0;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1c1a16;
   cursor: default;
 }
 
 .sscp-premium-disabled .sscp-accordion-header {
-  padding: 14px 16px;
+  padding: 14px 18px;
   gap: 12px;
 }
 
@@ -959,11 +1196,11 @@
 .sscp-earn-accordion .sscp-accordion-body {
   margin-top: 0;
   margin-bottom: 0;
-  padding: 16px;
+  padding: 18px;
   background: #fff;
   border: 0;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 11px;
+  border-bottom-right-radius: 11px;
 }
 
 /* When an earn accordion is enabled, the header is clickable */
@@ -972,7 +1209,7 @@
 }
 
 .sscp-earn-accordion.sscp-earn-enabled .sscp-accordion-header:hover {
-  background-color: #f0f1f2;
+  background-color: #faf8f3;
 }
 
 .sscp-earn-accordion .sscp-accordion-header label {
@@ -1040,6 +1277,37 @@
     transform: scale(1.4);
     margin-right: 10px;
 	margin-left: 5px;
+	border-color: #cbbf9f;
+	border-radius: 4px;
+}
+
+/* Checkbox (WordPress core draws its own; recolor it to match the setup wizard). */
+.wrap.sscp-settings-wrap input[type="checkbox"]:checked {
+	border-color: #b8860b;
+	background: #b8860b;
+}
+
+.wrap.sscp-settings-wrap input[type="checkbox"]:checked::before {
+	content: url( "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M14.83%204.89l1.34.94-5.81%208.38H9.02L5.78%209.67l1.34-1.25%202.57%202.4z%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E" );
+}
+
+.wrap.sscp-settings-wrap input[type="checkbox"]:focus,
+.wrap.sscp-settings-wrap input[type="radio"]:focus {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 2px rgba( 184, 134, 11, .22 );
+	outline: none;
+}
+
+.wrap.sscp-settings-wrap input[type="radio"] {
+	border-color: #cbbf9f;
+}
+
+.wrap.sscp-settings-wrap input[type="radio"]:checked {
+	border-color: #b8860b;
+}
+
+.wrap.sscp-settings-wrap input[type="radio"]:checked::before {
+	background-color: #b8860b;
 }
 
 .wrap.sscp-settings-wrap .sscp-toggle-switch input[type="checkbox"] {
@@ -1071,13 +1339,217 @@
 .sscp-settings-wrap textarea {
     width: 500px;
     max-width: 100%;
-    padding: 5px 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    padding: 7px 12px;
+    border: 1.5px solid #ddd7c7;
+    border-radius: 10px;
     box-sizing: border-box;
 	margin-top: 2px;
     margin-bottom: 10px;
     font-size: 15px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sscp-settings-wrap input[type="text"]:focus,
+.sscp-settings-wrap input[type="number"]:focus,
+.sscp-settings-wrap input[type="email"]:focus,
+.sscp-settings-wrap input[type="password"]:focus,
+.sscp-settings-wrap select:focus,
+.sscp-settings-wrap textarea:focus {
+    border-color: #b8860b;
+    box-shadow: 0 0 0 3px rgba(184,134,11,.15);
+    outline: none;
+}
+
+.sscp-settings-wrap input[type="number"].small-text,
+.sscp-settings-wrap input.small-text {
+	width: 90px;
+	text-align: center;
+	margin-left: 6px;
+	margin-right: 4px;
+}
+
+.sscp-settings-wrap input[type="number"].tiny-text,
+.sscp-settings-wrap input.tiny-text {
+	width: 65px;
+	text-align: center;
+	margin-left: 6px;
+	margin-right: 4px;
+}
+
+/* Image field controls */
+.sscp-image-controls {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-top: 4px;
+}
+
+.sscp-image-controls input.sscp-image-url {
+	margin-bottom: 0;
+	flex: 1 1 320px;
+	max-width: 500px;
+}
+
+.sscp-image-controls .button {
+	white-space: nowrap;
+}
+
+/* Color picker alignment */
+.sscp-settings-wrap .wp-picker-container .wp-color-result.button {
+	height: 36px;
+	padding-left: 36px;
+	border-radius: 8px;
+	border: 1.5px solid #ddd7c7;
+}
+
+.sscp-settings-wrap .wp-picker-container input[type="text"].wp-color-picker {
+	width: 100px !important;
+	height: 36px !important;
+	padding: 4px 8px !important;
+	margin: 0 6px 0 0 !important;
+	font-size: 13px !important;
+}
+
+.sscp-settings-wrap .button:not(.button-primary):not(.sscp-save-btn):not(.button-hero):not(.button-link):not(.sscp-wizard-launch):not(.sscp-subtab) {
+    border: 1.5px solid #ddd7c7;
+    border-radius: 9px;
+    color: #1c1a16;
+    background: #fff;
+    font-weight: 600;
+    transition: border-color .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.sscp-settings-wrap .button:not(.button-primary):not(.sscp-save-btn):not(.button-hero):not(.button-link):not(.sscp-wizard-launch):not(.sscp-subtab):hover {
+    border-color: #b8860b;
+    color: #8a6209;
+    background: #fffdf7;
+}
+
+.sscp-settings-wrap .button:not(.button-primary):not(.sscp-save-btn):not(.button-hero):not(.button-link):not(.sscp-wizard-launch):not(.sscp-subtab):focus {
+    border-color: #b8860b;
+    box-shadow: 0 0 0 3px rgba(184, 134, 11, .18);
+    outline: none;
+}
+
+.sscp-settings-wrap .button-primary:not(.sscp-upgrade-btn):not(.sscp-pr-promo-btn) {
+    background: linear-gradient(135deg, #b8860b, #8a6209) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(184, 134, 11, .25);
+    border-radius: 9px;
+    transition: filter .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+.sscp-settings-wrap .button-primary:not(.sscp-upgrade-btn):not(.sscp-pr-promo-btn):hover {
+    filter: brightness(1.05);
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(184, 134, 11, .35);
+}
+
+.wp-core-ui .button.sscp-account-dashboard-btn,
+.sscp-account-dashboard-btn {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 8px;
+	min-height: 42px;
+	height: auto;
+	padding: 9px 22px !important;
+	background: linear-gradient(135deg, #b8860b, #8a6209) !important;
+	border-color: transparent !important;
+	color: #fff !important;
+	border-radius: 10px;
+	font-size: 14.5px !important;
+	font-weight: 700;
+	line-height: 1.3 !important;
+	box-shadow: 0 4px 14px rgba(184, 134, 11, .25);
+	text-decoration: none;
+	transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+	vertical-align: middle;
+}
+
+.wp-core-ui .button.sscp-account-dashboard-btn:hover,
+.sscp-account-dashboard-btn:hover {
+	filter: brightness(1.05);
+	transform: translateY(-1px);
+	box-shadow: 0 6px 18px rgba(184, 134, 11, .35);
+	color: #fff !important;
+}
+
+.wp-core-ui .button.sscp-account-dashboard-btn .dashicons,
+.sscp-account-dashboard-btn .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+	flex-shrink: 0 !important;
+}
+
+.wp-core-ui .button.sscp-account-dashboard-btn .dashicons:before,
+.sscp-account-dashboard-btn .dashicons:before {
+	display: inline-block !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 18px !important;
+	vertical-align: middle !important;
+	text-align: center !important;
+}
+
+/* Universal button and dashicon centering across all admin settings buttons */
+.wp-core-ui .sscp-settings-wrap .button,
+.sscp-settings-wrap .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+	gap: 6px;
+}
+
+.wp-core-ui .sscp-settings-wrap .button .dashicons,
+.wp-core-ui .sscp-settings-wrap .button-primary .dashicons,
+.wp-core-ui .sscp-settings-wrap .button-secondary .dashicons,
+.sscp-settings-wrap .button .dashicons,
+.sscp-settings-wrap .button-link .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+	flex-shrink: 0 !important;
+}
+
+.wp-core-ui .sscp-settings-wrap .button .dashicons:before,
+.wp-core-ui .sscp-settings-wrap .button-primary .dashicons:before,
+.wp-core-ui .sscp-settings-wrap .button-secondary .dashicons:before,
+.sscp-settings-wrap .button .dashicons:before,
+.sscp-settings-wrap .button-link .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	text-align: center !important;
+}
+
+.sscp-settings-wrap a:not(.button):not(.nav-tab):not(.sscp-wizard-launch):not(.sscp-search-result) {
+    color: #8a6209;
+}
+
+.sscp-settings-wrap a:not(.button):not(.nav-tab):not(.sscp-wizard-launch):not(.sscp-search-result):hover {
+    color: #b8860b;
 }
 
 .sscp-default-currency-rate input[type="text"],
@@ -1098,27 +1570,45 @@
 	line-height: 1.75;
 }
 
-.sscp-settings-tab small {
-	font-size: 12px;
+.sscp-settings-tab small,
+.sscp-settings-tab .description {
+	font-size: 12.5px;
 	margin: 0px 0px 10px 0px;
-	color: #858585;
+	color: #6f6a60;
 	display: block;
+	line-height: 1.5;
 }
 
 .sscp-toggle-extra-settings {
-	border: 1px solid #d7dfe7;
-	border-radius: 6px;
+	border: 1px solid #f1ede4;
+	border-radius: 12px;
 	padding: 18px 18px 14px 18px;
 	margin: 12px 0 12px 0;
+	background: #faf8f3;
+}
+
+.sscp-toggle-extra-settings .sscp-toggle-extra-settings {
 	background: #fff;
+	border-color: #e9e4d9;
 }
 
 .sscp-toggle-extra-settings > p {
 	margin: 0 0 14px;
 }
 
-.sscp-toggle-extra-settings > p:last-of-type {
+.sscp-toggle-extra-settings > p:last-of-type,
+.sscp-toggle-extra-settings > *:last-child,
+.sscp-toggle-extra-settings > *:last-child > p:last-child {
 	margin-bottom: 0;
+}
+
+/* Section cards nested in a dependent block: equal padding on all sides. */
+.sscp-toggle-extra-settings:has(> .sscp-settings-section) {
+	padding-bottom: 18px;
+}
+
+.sscp-toggle-extra-settings > .sscp-settings-section:first-child {
+	margin-top: 0;
 }
 
 /* Dashboard customisation sub-tabs */
@@ -1129,44 +1619,49 @@
 .sscp-subtabs-nav {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	padding: 6px;
+	gap: 2px;
+	width: fit-content;
+	max-width: 100%;
+	padding: 4px;
 	margin-bottom: 18px;
-	background: #f0f0f1;
-	border-radius: 8px;
+	background: #f1ede4;
+	border-radius: 12px;
+	box-sizing: border-box;
 }
 
 .sscp-subtab {
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
-	padding: 9px 14px;
-	border: 1px solid transparent;
-	border-radius: 6px;
+	padding: 8px 15px;
+	border: 0;
+	border-radius: 9px;
 	background: transparent;
-	color: #50575e;
-	font-size: 13px;
+	color: #6f6a60;
+	font-size: 13.5px;
 	font-weight: 600;
 	line-height: 1.2;
 	cursor: pointer;
-	transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+	transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .sscp-subtab:hover {
-	background: #fff;
-	color: #1d2327;
+	color: #1c1a16;
 }
 
 .sscp-subtab:focus {
 	outline: none;
-	box-shadow: 0 0 0 2px rgba( 184, 134, 11, 0.35 );
+}
+
+.sscp-subtab:focus-visible {
+	outline: 2px solid #b8860b;
+	outline-offset: 1px;
 }
 
 .sscp-subtab.is-active {
 	background: #fff;
-	color: #b8860b;
-	border-color: #e2c48a;
-	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.06 );
+	color: #1c1a16;
+	box-shadow: 0 1px 3px rgba( 28, 26, 22, .1 ), 0 1px 1px rgba( 28, 26, 22, .04 );
 }
 
 .sscp-subtab-icon {
@@ -1185,13 +1680,13 @@
 
 .sscp-subtab-intro {
 	margin: 0 0 16px;
-	padding: 10px 14px;
-	background: #f6f7f7;
-	border-left: 3px solid #b8860b;
-	border-radius: 0 6px 6px 0;
-	color: #50575e;
-	font-size: 13px;
-	line-height: 1.5;
+	padding: 12px 16px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-radius: 10px;
+	color: #5b4a1f;
+	font-size: 13.5px;
+	line-height: 1.55;
 }
 
 @media screen and ( max-width: 600px ) {
@@ -1214,25 +1709,49 @@
 .sscp-shortcode-tabs-nav {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
-	margin: 0 0 12px 0;
+	gap: 2px;
+	width: fit-content;
+	max-width: 100%;
+	padding: 4px;
+	margin: 0 0 14px 0;
+	background: #f1ede4;
+	border-radius: 12px;
+	box-sizing: border-box;
 }
 
 .sscp-shortcode-tab {
-	border: 1px solid #c3c4c7;
-	background: #f6f7f7;
-	border-radius: 6px;
-	padding: 6px 12px;
+	display: inline-flex;
+	align-items: center;
+	padding: 7px 14px;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: #6f6a60;
+	font-size: 13.5px;
 	font-weight: 600;
-	color: #1d2327;
+	line-height: 1.2;
 	cursor: pointer;
+	transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sscp-shortcode-tab:hover {
+	color: #1c1a16;
+}
+
+.sscp-shortcode-tab:focus {
+	outline: none;
+}
+
+.sscp-shortcode-tab:focus-visible {
+	outline: 2px solid #b8860b;
+	outline-offset: 1px;
 }
 
 .sscp-shortcode-tab.is-active {
 	background: #fff;
-	border-color: #2271b1;
-	color: #2271b1;
-	box-shadow: 0 0 0 1px #2271b1 inset;
+	border: 0;
+	color: #1c1a16;
+	box-shadow: 0 1px 3px rgba( 28, 26, 22, .1 ), 0 1px 1px rgba( 28, 26, 22, .04 );
 }
 
 .sscp-shortcode-tabs-panels {
@@ -1249,16 +1768,16 @@
 
 .sscp-shortcode-list {
 	margin: 16px 0 24px;
-	padding: 16px;
+	padding: 18px 20px;
 	background: #fff;
-	border: 1px solid #e2e2e2;
-	border-radius: 8px;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, .04), 0 4px 14px rgba(28, 26, 22, .04);
 }
 
 .sscp-shortcode-item {
-	padding: 12px 0;
-	border-bottom: 1px solid #efefef;
+	padding: 14px 0;
+	border-bottom: 1px solid #f1ede4;
 }
 
 .sscp-shortcode-item:last-of-type {
@@ -1268,7 +1787,7 @@
 .sscp-shortcode-label {
 	display: block;
 	font-weight: 600;
-	color: #2c3338;
+	color: #1c1a16;
 	margin-bottom: 6px;
 }
 
@@ -1283,7 +1802,9 @@
 	min-width: 320px;
 	width: 520px;
 	max-width: 100%;
-	background: #f9fafb;
+	background: #faf8f3;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
 }
 
 .sscp-shortcode-field .button {
@@ -1291,8 +1812,9 @@
 }
 
 .sscp-copy-status {
-	color: #1d2327;
+	color: #1a7f37;
 	font-size: 13px;
+	font-weight: 600;
 }
 
 .sscp-settings-indent {
@@ -1301,17 +1823,18 @@
 
 .sscp-placeholder-help {
 	margin-top: 14px;
-	padding: 10px 14px;
-	border: 1px dashed #c8d4e0;
-	border-radius: 4px;
-	background: #f7f9fc;
+	padding: 12px 16px;
+	border: 1px dashed #dcd2b9;
+	border-radius: 10px;
+	background: #fffdf7;
 	font-size: 13px;
-	color: #4a5568;
+	color: #5b4a1f;
 }
 
 .sscp-placeholder-help strong {
 	display: block;
 	margin-bottom: 6px;
+	color: #3d3011;
 }
 
 .sscp-placeholder-help ul {
@@ -1325,9 +1848,10 @@
 }
 
 .sscp-placeholder-help code {
-	background: #eef2f7;
-	padding: 0 4px;
-	border-radius: 3px;
+	background: #f4efe2;
+	color: #8a6209;
+	padding: 1px 5px;
+	border-radius: 4px;
 	font-size: 12px;
 }
 
@@ -1345,16 +1869,17 @@
 .select2-container { width: 100% !important; }
 .select2-container--default .select2-selection--single {
 	background-color: #fff;
-	border: 1px solid #ccc;
-	border-radius: 4px;
-	height: 32px;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
+	height: 38px;
 }
 .select2-container--default .select2-selection--single .select2-selection__rendered {
-	line-height: 30px;
-	padding-left: 8px;
+	line-height: 34px;
+	padding-left: 10px;
+	color: #1c1a16;
 }
 .select2-container--default .select2-selection--single .select2-selection__arrow {
-	height: 30px;
+	height: 36px;
 }
 
 /* Modern Toggle Switch Styles */
@@ -1380,8 +1905,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #ccc;
-    transition: .3s;
+    background-color: #d9d3c6;
+    transition: background .25s ease, box-shadow .2s ease;
     border-radius: 24px;
 }
 
@@ -1393,17 +1918,18 @@
     left: 3px;
     bottom: 3px;
     background-color: white;
-    transition: .3s;
+    transition: transform .2s ease;
     border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
 }
 
 .sscp-toggle-switch input:checked + .sscp-toggle-slider {
-    background-color: #0073aa;
+    background-color: #b8860b;
 }
 
-.sscp-toggle-switch input:focus + .sscp-toggle-slider {
-    box-shadow: 0 0 1px #0073aa;
+.sscp-toggle-switch input:focus + .sscp-toggle-slider,
+.sscp-toggle-switch input:focus-visible + .sscp-toggle-slider {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(184, 134, 11, 0.35);
 }
 
 /* Move the knob to the right when checked (default size) */
@@ -1437,7 +1963,21 @@
 /* Add New button plus icon styling */
 #sscp-add-reward .dashicons-plus-alt2,
 #sscp-add-level .dashicons-plus-alt2 {
-    margin-top: 5px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative;
+    top: -1px;
+}
+#sscp-add-reward .dashicons-plus-alt2:before,
+#sscp-add-level .dashicons-plus-alt2:before {
+    display: inline-block !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
 }
 
 /* Legacy checkbox styles for non-toggle elements */
@@ -1563,28 +2103,31 @@
 	position: sticky;
 	top: 32px;
 	align-self: start;
+	/* Sticky makes the sidebar its own stacking context; lift it so the settings
+	   search results can overlap the tab content beside it. */
+	z-index: 30;
 }
 
 .sscp-vertical-tabs {
-	margin-top: 25px;
+	margin-top: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	background: #ffffff;
-	border: 1px solid #e2e8f0;
-	border-radius: 10px;
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
 	padding: 10px;
-	box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+	box-shadow: 0 1px 2px rgba(28,26,22,.04);
 }
 
 /* Small non-interactive heading above each group of tabs */
 .sscp-vertical-tabs .sscp-tabs-group-label {
 	margin: 12px 12px 0;
 	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.6px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: #94a3b8;
+	color: #9c968a;
 	user-select: none;
 	cursor: default;
 }
@@ -1601,15 +2144,15 @@
 	margin-left: 0;
 	border: 0 !important;
 	background: transparent !important;
-	color: #1f2937;
-	border-radius: 8px;
+	color: #1c1a16;
+	border-radius: 9px;
 	font-weight: 600;
 	box-shadow: none !important;
 	white-space: normal !important;
 }
 
 .sscp-vertical-tabs .nav-tab:hover {
-	background: #f3f4f6 !important;
+	background: #faf8f3 !important;
 }
 
 .sscp-vertical-tabs .nav-tab.nav-tab-active {
@@ -1640,10 +2183,10 @@
 	max-width: 350px;
 	margin-top: 0;
 	background: #ffffff;
-	border: 1px solid #e2e8f0;
-	border-radius: 10px;
-	padding: 14px;
-	box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
+	padding: 16px;
+	box-shadow: 0 1px 2px rgba(28,26,22,.04);
 }
 
 @media (min-width: 1200px) {
@@ -1659,14 +2202,14 @@
 
 .sscp-ad-box h4 {
 	margin: 0 0 6px 0;
-	font-size: 20px;
-	line-height: 1.2;
-	color: #1f2937;
+	font-size: 18px;
+	line-height: 1.25;
+	color: #1c1a16;
 }
 
 .sscp-ad-box p {
 	margin: 0 0 12px 0;
-	color: #4b5563;
+	color: #6f6a60;
 	font-size: 13px;
 	line-height: 1.5;
 }
@@ -1680,7 +2223,7 @@
 .sscp-pro-sidebar {
 	background: linear-gradient(135deg, #3d3d3d 0%, #171717 100%);
 	color: white;
-	margin-top: 25px;
+	margin-top: 0;
 	padding: 25px;
 	border-radius: 12px;
 	box-shadow: 0 8px 25px rgba(0,0,0,0.15);
@@ -1809,44 +2352,54 @@
 	position: sticky;
 	bottom: 0;
 	z-index: 20;
-	margin-top: 10px;
-	padding: 12px 16px;
+	margin-top: 14px;
+	padding: 12px 18px;
 	text-align: left;
 	background: #ffffff;
-	border: 1px solid #e2e8f0;
-	border-radius: 10px;
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
 	box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 16px;
 }
 
 .sscp-settings-wrap .sscp-save-btn {
-	background: #2271b1 !important; /* WP primary blue */
-	border-color: #1f6aa5 !important;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 42px;
+	line-height: 1.3 !important;
+	background: linear-gradient(135deg, #b8860b, #8a6209) !important;
+	border-color: transparent !important;
 	color: #ffffff !important;
 	border-radius: 10px;
-	padding: 5px 20px !important;
-	font-size: 16px !important;
+	padding: 10px 24px !important;
+	font-size: 15px !important;
 	font-weight: 700;
 	letter-spacing: 0.2px;
-	box-shadow: 0 8px 20px rgba(34, 113, 177, 0.25);
+	box-shadow: 0 4px 14px rgba(184, 134, 11, 0.25);
 	transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+	cursor: pointer;
 }
 
 .sscp-settings-wrap .sscp-save-btn:hover {
-	background: #135e96 !important;
-	border-color: #135e96 !important;
-	filter: brightness(1.02);
+	background: linear-gradient(135deg, #b8860b, #8a6209) !important;
+	border-color: transparent !important;
+	filter: brightness(1.05);
 	transform: translateY(-1px);
-	box-shadow: 0 10px 24px rgba(34, 113, 177, 0.35);
+	box-shadow: 0 6px 18px rgba(184, 134, 11, 0.35);
 }
 
 .sscp-settings-wrap .sscp-save-btn:active {
 	transform: translateY(0);
-	box-shadow: 0 6px 16px rgba(34, 113, 177, 0.25);
+	box-shadow: 0 3px 10px rgba(184, 134, 11, 0.25);
 }
 
 .sscp-settings-wrap .sscp-save-btn:focus {
 	outline: none;
-	box-shadow: 0 0 0 3px rgba(34, 113, 177, 0.35), 0 8px 20px rgba(34, 113, 177, 0.25);
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.3), 0 4px 14px rgba(184, 134, 11, 0.25);
 }
 
 .sscp-settings-wrap .sscp-save-btn[disabled] {
@@ -1859,11 +2412,11 @@
 /* Setup Guide Row */
 .sscp-setup-guide { 
 	background:#ffffff; 
-	border:1px solid #e2e8f0; 
+	border:1px solid #e3ded2; 
 	padding:22px 24px 28px; 
-	border-radius:14px; 
+	border-radius:12px; 
 	margin:10px 0 10px 0; 
-	box-shadow:0 4px 10px rgba(0,0,0,0.04);
+	box-shadow:0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 .sscp-setup-guide-header { 
 	display:flex; 
@@ -1883,7 +2436,7 @@
 }
 .sscp-setup-guide-intro { 
 	margin:0 0 18px; 
-	color:#4b5563; 
+	color:#6f6a60; 
 	font-size:14px;
 }
 .sscp-setup-guide-row { 
@@ -1896,19 +2449,20 @@
 	grid-template-columns: auto 1fr; 
 	grid-template-rows: auto auto auto; 
 	gap: 8px 12px; 
-	background:#f9fafb; 
-	border:1px solid #e5e7eb; 
+	background:#faf8f3; 
+	border:1.5px solid #e9e4d9; 
 	border-radius:12px; 
 	padding:16px 14px 18px; 
 	text-decoration:none; 
-	color:#1f2937; 
+	color:#1c1a16; 
 	position:relative; 
-	box-shadow:0 2px 4px rgba(0,0,0,0.03); 
-	transition:background .18s ease, box-shadow .18s ease, transform .18s ease;
+	box-shadow:0 1px 2px rgba(28,26,22,.04); 
+	transition:background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 .sscp-setup-guide-step:hover { 
 	background:#ffffff; 
-	box-shadow:0 6px 16px rgba(0,0,0,0.08); 
+	border-color:#dcd2b9;
+	box-shadow:0 4px 14px rgba(28,26,22,.08); 
 	transform:translateY(-2px);
 }
 .sscp-setup-guide-step:focus { 
@@ -1919,15 +2473,16 @@
 	margin:0 0 6px; 
 	font-size:15px;
 	line-height:32px;
-	font-weight:600;
+	font-weight:700;
+	color:#1c1a16;
 	grid-column: 2; 
 	grid-row: 1;
 }
 .sscp-setup-guide-step p { 
 	margin:0; 
 	font-size:13px; 
-	line-height:1.4; 
-	color:#4b5563;
+	line-height:1.45; 
+	color:#6f6a60;
 	grid-column: 1 / -1; 
 	grid-row: 2;
 }
@@ -2044,13 +2599,15 @@
 }
 
 .sscp-premium-settings-badge {
-	background: #0073aa;
+	background: linear-gradient(135deg, #b8860b, #8a6209);
 	color: white;
-	font-size: 11px;
+	font-size: 10px;
 	padding: 2px 6px;
-	border-radius: 3px;
+	border-radius: 4px;
 	margin-left: 8px;
-	font-weight: normal;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
 }
 
 .sscp-premium-settings-badge-small {
@@ -2784,13 +3341,14 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	align-items: center;
 	gap: 10px;
 	background: #fff;
-	border: 1px solid #ddd;
-	border-radius: 4px;
+	border: 1.5px solid #e3ded2;
+	border-radius: 10px;
 	padding: 8px 12px;
 	margin-bottom: 6px;
 	margin-left: 0 !important;
 	cursor: grab;
 	user-select: none;
+	transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
 }
 
 .sscp-earn-way-item:active {
@@ -2798,13 +3356,13 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 }
 
 .sscp-earn-way-item:hover {
-	border-color: #0073aa;
-	background: #f9f9f9;
+	border-color: #b8860b;
+	background: #fffdf7;
 }
 
 .sscp-earn-way-handle {
 	cursor: inherit;
-	color: #999;
+	color: #9c968a;
 	font-size: 18px;
 	flex-shrink: 0;
 }
@@ -2812,17 +3370,19 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-earn-way-label {
 	flex: 1;
 	font-size: 13px;
+	color: #1c1a16;
+	font-weight: 600;
 }
 
 .sscp-earn-way-item.ui-sortable-helper {
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-	border-color: #0073aa;
+	box-shadow: 0 4px 14px rgba(28, 26, 22, 0.12);
+	border-color: #b8860b;
 	opacity: 0.95;
 }
 
 .sscp-earn-way-item.ui-sortable-placeholder {
-	background: #eaf4fb;
-	border: 1px dashed #0073aa;
+	background: #fffaf0;
+	border: 1px dashed #b8860b;
 	visibility: visible !important;
 }
 
@@ -2857,7 +3417,8 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-voucher-create{margin:16px 0 20px}
 .sscp-voucher-create__toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;height:auto;min-height:30px;padding:4px 12px;font-size:13px;font-weight:600;line-height:1.6;user-select:none}
 .sscp-voucher-create__toggle::-webkit-details-marker{display:none}
-.sscp-voucher-create__toggle .dashicons{font-size:18px;width:18px;height:18px;line-height:18px;transition:transform .2s ease}
+.sscp-voucher-create__toggle .dashicons{display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:18px;width:18px;height:18px;line-height:1 !important;vertical-align:middle !important;margin:0 !important;padding:0 !important;position:relative;top:-1px;transition:transform .2s ease}
+.sscp-voucher-create__toggle .dashicons:before{display:inline-block !important;line-height:1 !important;vertical-align:middle !important}
 .sscp-voucher-create[open] .sscp-voucher-create__toggle .dashicons{transform:rotate(45deg)}
 .sscp-voucher-create__panel{margin-top:12px;background:#fff;border:1px solid #e2e4e7;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:20px 24px 24px;max-width:760px}
 .sscp-voucher-create__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
@@ -2888,14 +3449,19 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-customer-adjust-button,
 .sscp-bulk-credit-button,
 .sscp-export-button{display:inline-flex;align-items:center;gap:6px;min-height:30px;height:auto;padding:4px 12px;font-weight:600;line-height:1.6}
+.sscp-customer-adjust-button .dashicons,
 .sscp-bulk-credit-button .dashicons,
-.sscp-export-button .dashicons{font-size:18px;width:18px;height:18px;line-height:18px}
+.sscp-export-button .dashicons{display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:18px;width:18px;height:18px;line-height:1 !important;vertical-align:middle !important;margin:0 !important;padding:0 !important;position:relative;top:-1px}
+.sscp-customer-adjust-button .dashicons:before,
+.sscp-bulk-credit-button .dashicons:before,
+.sscp-export-button .dashicons:before{display:inline-block !important;line-height:1 !important;vertical-align:middle !important}
 
 /* Bulk Credit page */
 .sscp-bulk-credit__back{margin:0 0 12px}
-.sscp-bulk-credit__back a{display:inline-flex;align-items:center;gap:2px;text-decoration:none;color:#646970;font-size:13px}
+.sscp-bulk-credit__back a{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:#646970;font-size:13px}
 .sscp-bulk-credit__back a:hover{color:#1d2327}
-.sscp-bulk-credit__back .dashicons{font-size:16px;width:16px;height:16px;line-height:16px}
+.sscp-bulk-credit__back .dashicons{display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:16px;width:16px;height:16px;line-height:1 !important;vertical-align:middle !important;margin:0 !important;padding:0 !important;position:relative;top:-1px}
+.sscp-bulk-credit__back .dashicons:before{display:inline-block !important;line-height:1 !important;vertical-align:middle !important}
 .sscp-bulk-credit .sscp-voucher-create__panel{margin-top:0}
 .sscp-bulk-credit__header{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid #f0f0f1}
 .sscp-bulk-credit__icon{flex-shrink:0;width:44px;height:44px;font-size:26px;line-height:44px;text-align:center;border-radius:10px;color:#fff;background:linear-gradient(135deg,var(--sscp-theme-color-1,#b8860b),var(--sscp-theme-color-2,#8a6209))}
@@ -2919,35 +3485,592 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-amount-negative{color:#b91c1c;font-weight:600}
 .sscp-delete-link .dashicons,.sscp-remove-rule .dashicons{color:#b91c1c}
 .sscp-pro-modules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}
-.sscp-pro-module-card{background:#fff;border:1px solid #e2e4e7;border-radius:8px;padding:20px;text-align:center}
+.sscp-pro-module-card{background:#fff;border:1px solid #e3ded2;border-radius:12px;padding:20px;text-align:center;box-shadow:0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04)}
 .sscp-pro-module-card .dashicons{font-size:32px;width:32px;height:32px;color:#b8860b}
-.sscp-pro-module-card h4{margin:12px 0 6px}
+.sscp-pro-module-card h4{margin:12px 0 6px;color:#1c1a16;font-weight:700}
 .sscp-pro-sales-page{background:linear-gradient(135deg,#fffbeb 0%,#fff7ed 100%);border:1px solid #fde68a;border-radius:10px;padding:28px}
 .sscp-pro-sales-header{display:flex;align-items:center;gap:12px}
 .sscp-pro-sales-header h3{margin:0}
 .sscp-pro-badge-large{background:linear-gradient(135deg,#b8860b,#8a6209);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;letter-spacing:.5px}
-.sscp-feature-list{list-style:none;margin:16px 0;padding:0}
-.sscp-feature-list li{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
-.sscp-feature-list li .dashicons{color:#1a7f37}
-.sscp-integration-status{display:flex;align-items:center;gap:8px;font-weight:600}
-.sscp-integration-status--active{color:#1a7f37}
-.sscp-integration-status--warning{color:#b8860b}
-.sscp-integration-status--inactive{color:#646970}
+.sscp-feature-list {
+	list-style: none;
+	margin: 16px 0;
+	padding: 0;
+}
 
-/* Points and Rewards integration steps */
-.sscp-pr-steps{list-style:none;margin:18px 0;padding:0;counter-reset:sscp-pr}
-.sscp-pr-step{display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid #e2e4e7;border-radius:8px;padding:14px 16px;margin:0 0 10px}
-.sscp-pr-step-number{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2271b1;color:#fff;font-weight:700;font-size:13px}
-.sscp-pr-step>.dashicons{flex:0 0 auto;margin-top:1px;color:#2271b1;font-size:22px;width:22px;height:22px}
-.sscp-pr-step-body{display:flex;flex-direction:column;gap:2px}
-.sscp-pr-step-body strong{font-size:14px;color:#1d2327}
-.sscp-pr-step-desc{color:#50575e}
+.sscp-feature-list li {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 8px 0;
+}
+
+.sscp-feature-list li .dashicons {
+	color: #1a7f37;
+}
+
+.sscp-integration-status {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}
+
+.sscp-integration-status--active { color: #1a7f37; }
+.sscp-integration-status--warning { color: #b8860b; }
+.sscp-integration-status--inactive { color: #646970; }
+
+/* ─────────────── Points and Rewards Integration ─────────────── */
+
+/* Status Bar */
+.sscp-pr-status-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 16px;
+	padding: 12px 16px;
+	margin: 0 0 20px;
+	background: #f0fdf4;
+	border: 1px solid #bbf7d0;
+	border-radius: 12px;
+}
+
+.sscp-pr-status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: .01em;
+	line-height: 1.2;
+}
+
+.sscp-pr-status-pill--active {
+	background: #166534;
+	color: #fff;
+	box-shadow: 0 1px 3px rgba(22, 101, 52, .2);
+}
+
+.sscp-pr-status-pill .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 16px;
+}
+
+.sscp-pr-status-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #4ade80;
+	box-shadow: 0 0 0 3px rgba(74, 222, 128, .3);
+	animation: sscp-pr-pulse 2s infinite ease-in-out;
+}
+
+@keyframes sscp-pr-pulse {
+	0%, 100% { opacity: 1; transform: scale(1); }
+	50%      { opacity: 0.6; transform: scale(0.85); }
+}
+
+.sscp-pr-status-subtext {
+	flex: 1 1 300px;
+	font-size: 13px;
+	color: #166534;
+	line-height: 1.45;
+}
+
+/* Steps Grid */
+.sscp-pr-steps-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 16px;
+	margin: 0 0 20px;
+}
+
+.sscp-pr-step-card {
+	display: flex;
+	flex-direction: column;
+	background: #faf8f3;
+	border: 1.5px solid #e9e4d9;
+	border-radius: 12px;
+	padding: 18px 16px;
+	transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.sscp-pr-step-card:hover {
+	background: #fff;
+	border-color: #dcd2b9;
+	box-shadow: 0 4px 14px rgba(28, 26, 22, .08);
+	transform: translateY(-2px);
+}
+
+.sscp-pr-step-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.sscp-pr-step-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 6px;
+	background: #1c1a16;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.sscp-pr-step-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+	background: linear-gradient(135deg, #b8860b, #8a6209);
+	color: #fff;
+	box-shadow: 0 2px 6px rgba(184, 134, 11, .28);
+}
+
+.sscp-pr-step-icon .dashicons {
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	line-height: 18px;
+}
+
+.sscp-pr-step-title {
+	margin: 0 0 6px;
+	color: #1c1a16;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.sscp-pr-step-desc {
+	margin: 0;
+	color: #6f6a60;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+/* Info Callout Card */
+.sscp-pr-info-card {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 14px 16px;
+	margin: 0 0 20px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-left: 4px solid #b8860b;
+	border-radius: 10px;
+}
+
+.sscp-pr-info-card > .dashicons {
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+	color: #b8860b;
+	flex-shrink: 0;
+	margin-top: 2px;
+}
+
+.sscp-pr-info-text {
+	flex: 1;
+}
+
+.sscp-pr-info-text strong {
+	display: block;
+	color: #1c1a16;
+	font-size: 13.5px;
+	margin-bottom: 2px;
+}
+
+.sscp-pr-info-text p {
+	margin: 0 !important;
+	color: #6f6a60;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+/* PR Action Button */
+.sscp-pr-actions {
+	margin: 0;
+}
+
+.wp-core-ui .button.sscp-pr-btn,
+.sscp-pr-btn {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 8px;
+	min-height: 42px;
+	height: auto;
+	padding: 9px 22px !important;
+	background: linear-gradient(135deg, #b8860b, #8a6209) !important;
+	border-color: transparent !important;
+	color: #fff !important;
+	border-radius: 10px;
+	font-size: 14.5px !important;
+	font-weight: 700;
+	line-height: 1.3 !important;
+	box-shadow: 0 4px 14px rgba(184, 134, 11, .25);
+	text-decoration: none;
+	transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+	vertical-align: middle;
+}
+
+.wp-core-ui .button.sscp-pr-btn:hover,
+.sscp-pr-btn:hover {
+	filter: brightness(1.05);
+	transform: translateY(-1px);
+	box-shadow: 0 6px 18px rgba(184, 134, 11, .35);
+	color: #fff !important;
+}
+
+.sscp-pr-btn-text {
+	display: inline-block;
+	line-height: 1.3;
+}
+
+.wp-core-ui .button.sscp-pr-btn .dashicons,
+.sscp-pr-btn .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+	flex-shrink: 0 !important;
+}
+
+.wp-core-ui .button.sscp-pr-btn .dashicons:before,
+.sscp-pr-btn .dashicons:before {
+	display: inline-block !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 18px !important;
+	vertical-align: middle !important;
+	text-align: center !important;
+}
+
+.sscp-pr-btn .dashicons-arrow-right-alt2 {
+	transition: transform .15s ease;
+}
+
+.sscp-pr-btn:hover .dashicons-arrow-right-alt2 {
+	transform: translateX(2px);
+}
+
+/* Legacy step classes compatibility */
+.sscp-pr-steps {
+	list-style: none;
+	margin: 18px 0;
+	padding: 0;
+	counter-reset: sscp-pr;
+}
+
+.sscp-pr-step {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	background: #fff;
+	border: 1.5px solid #e3ded2;
+	border-radius: 12px;
+	padding: 14px 16px;
+	margin: 0 0 10px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, .04);
+}
+
+.sscp-pr-step-number {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #b8860b, #8a6209);
+	color: #fff;
+	font-weight: 700;
+	font-size: 13px;
+}
+
+.sscp-pr-step > .dashicons {
+	flex: 0 0 auto;
+	margin-top: 1px;
+	color: #b8860b;
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+}
+
+.sscp-pr-step-body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.sscp-pr-step-body strong {
+	font-size: 14px;
+	color: #1c1a16;
+	font-weight: 700;
+}
+
+/* ─────────────── Inactive Promo Section ─────────────── */
+.sscp-pr-promo-section {
+	background: linear-gradient(135deg, #fffdf8 0%, #faf6ec 100%);
+	border: 1.5px solid #ecdcb0;
+	border-radius: 14px;
+	padding: 24px;
+	box-shadow: 0 1px 3px rgba(28, 26, 22, .05), 0 8px 24px rgba(184, 134, 11, .06);
+}
+
+.sscp-pr-promo-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 20px;
+	padding-bottom: 20px;
+	border-bottom: 1px solid #ebd9a9;
+	margin-bottom: 20px;
+}
+
+.sscp-pr-promo-titles {
+	flex: 1;
+}
+
+.sscp-pr-promo-badge {
+	display: inline-block;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: #fbf3db;
+	color: #8a6209;
+	border: 1px solid #ebd9a9;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	margin-bottom: 8px;
+}
+
+.sscp-pr-promo-titles h4 {
+	margin: 0 0 6px;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #1c1a16;
+}
+
+.sscp-pr-promo-titles p {
+	margin: 0;
+	color: #6f6a60;
+	font-size: 14px;
+	line-height: 1.55;
+	max-width: 760px;
+}
+
+.sscp-pr-promo-icon-art {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 54px;
+	height: 54px;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #b8860b, #8a6209);
+	color: #fff;
+	flex-shrink: 0;
+	box-shadow: 0 4px 14px rgba(184, 134, 11, .3);
+}
+
+.sscp-pr-promo-icon-art .dashicons {
+	font-size: 30px;
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+}
+
+.sscp-pr-feature-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 16px;
+	margin-bottom: 24px;
+}
+
+.sscp-pr-feature-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	background: #fff;
+	border: 1px solid #ebd9a9;
+	border-radius: 12px;
+	padding: 14px 16px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, .03);
+}
+
+.sscp-pr-check-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #edf7ed;
+	color: #166534;
+	flex-shrink: 0;
+	margin-top: 1px;
+}
+
+.sscp-pr-check-icon .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 16px;
+}
+
+.sscp-pr-feature-body strong {
+	display: block;
+	font-size: 13.5px;
+	font-weight: 700;
+	color: #1c1a16;
+	margin-bottom: 3px;
+}
+
+.sscp-pr-feature-body p {
+	margin: 0 !important;
+	font-size: 12.5px;
+	color: #6f6a60;
+	line-height: 1.45;
+}
+
+.sscp-pr-promo-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 20px;
+	padding-top: 18px;
+	border-top: 1px solid #ebd9a9;
+}
+
+.wp-core-ui .button.sscp-pr-promo-btn,
+.sscp-pr-promo-btn {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 8px;
+	background: #57b62c !important;
+	border-color: #3b781f !important;
+	color: #fff !important;
+	font-weight: 700;
+	font-size: 15px !important;
+	line-height: 1.3 !important;
+	min-height: 44px;
+	height: auto;
+	padding: 10px 24px !important;
+	border-radius: 10px;
+	box-shadow: 0 4px 14px rgba(59, 120, 31, .3);
+	text-decoration: none;
+	transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+	vertical-align: middle;
+}
+
+.wp-core-ui .button.sscp-pr-promo-btn:hover,
+.sscp-pr-promo-btn:hover {
+	background: #72c84b !important;
+	transform: translateY(-1px);
+	box-shadow: 0 6px 18px rgba(59, 120, 31, .4);
+	color: #fff !important;
+}
+
+.wp-core-ui .button.sscp-pr-promo-btn .dashicons,
+.sscp-pr-promo-btn .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+	flex-shrink: 0 !important;
+}
+
+.wp-core-ui .button.sscp-pr-promo-btn .dashicons:before,
+.sscp-pr-promo-btn .dashicons:before {
+	display: inline-block !important;
+	font-size: 18px !important;
+	width: 18px !important;
+	height: 18px !important;
+	line-height: 18px !important;
+	vertical-align: middle !important;
+	text-align: center !important;
+}
+
+.sscp-pr-promo-btn .dashicons-arrow-right-alt2 {
+	transition: transform .15s ease;
+}
+
+.sscp-pr-promo-btn:hover .dashicons-arrow-right-alt2 {
+	transform: translateX(2px);
+}
+
+.sscp-pr-promo-guarantee {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12.5px;
+	color: #6f6a60;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.sscp-pr-promo-guarantee .dashicons {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 1 !important;
+	color: #b8860b;
+	position: relative;
+	top: -1px;
+	flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+	.sscp-pr-promo-header {
+		flex-direction: column-reverse;
+		align-items: flex-start;
+	}
+	.sscp-pr-promo-icon-art {
+		margin-bottom: 8px;
+	}
+}
 
 /* Multi-Currency tab */
 .sscp-mc-summary{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
-.sscp-mc-summary-item{flex:1 1 160px;background:#f8f9fb;border:1px solid #e2e4e7;border-radius:6px;padding:12px 14px}
-.sscp-mc-summary-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#646970;margin-bottom:4px}
-.sscp-mc-summary-value{display:block;font-size:16px;font-weight:600;color:#1d2327}
+.sscp-mc-summary-item{flex:1 1 160px;background:#faf8f3;border:1px solid #f1ede4;border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(28,26,22,.04)}
+.sscp-mc-summary-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9c968a;margin-bottom:4px}
+.sscp-mc-summary-value{display:block;font-size:18px;font-weight:700;color:#1c1a16}
 .sscp-mc-table{margin-top:8px}
 .sscp-mc-table th,.sscp-mc-table td{vertical-align:middle}
 .sscp-mc-row-active{background:#f0f6ff !important}
@@ -2955,57 +4078,58 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-mc-badge--base{background:#e2e4e7;color:#1d2327}
 .sscp-mc-badge--active{background:#1a7f37;color:#fff}
 .sscp-giftcard-promo{background:linear-gradient(135deg,#fffbeb 0%,#fff7ed 100%)}
-.sscp-repeater-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8f9fb;border:1px solid #e2e4e7;border-radius:6px;padding:10px;margin-bottom:8px}
+.sscp-repeater-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#faf8f3;border:1px solid #f1ede4;border-radius:10px;padding:10px;margin-bottom:8px}
 .sscp-rule-rate{display:flex;align-items:center;gap:4px;font-size:13px}
 .sscp-color-field{max-width:120px}
 
 /* Conditional rules builder */
 .sscp-rules{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}
-.sscp-rule-row{position:relative;background:#fff;border:1px solid #dcdfe4;border-radius:10px;padding:0;box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden}
-.sscp-rule-header{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f6f7f9;border-bottom:1px solid #e6e8ec}
-.sscp-rule-handle{color:#9ca3af;font-size:18px;width:18px;height:18px}
-.sscp-rule-label{flex:1;height:32px;margin:0;border:1px solid transparent;background:transparent;font-weight:600;font-size:14px;color:#1d2327;box-shadow:none;padding:0 8px;border-radius:6px}
-.sscp-rule-label:hover{background:#fff;border-color:#dcdfe4}
-.sscp-rule-label:focus{background:#fff;border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}
-.sscp-rule-label::placeholder{font-weight:400;color:#9ca3af}
-.sscp-remove-rule{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:transparent;border-radius:6px;cursor:pointer;color:#9ca3af;flex:none}
+.sscp-rule-row{position:relative;background:#fff;border:1.5px solid #e3ded2;border-radius:12px;padding:0;box-shadow:0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);overflow:hidden}
+.sscp-rule-header{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#faf8f3;border-bottom:1px solid #f1ede4}
+.sscp-rule-handle{color:#9c968a;font-size:18px;width:18px;height:18px}
+.sscp-rule-label{flex:1;height:34px;margin:0;border:1px solid transparent;background:transparent;font-weight:700;font-size:14px;color:#1c1a16;box-shadow:none;padding:0 8px;border-radius:8px}
+.sscp-rule-label:hover{background:#fff;border-color:#ddd7c7}
+.sscp-rule-label:focus{background:#fff;border-color:#b8860b;box-shadow:0 0 0 2px rgba(184,134,11,.15)}
+.sscp-rule-label::placeholder{font-weight:400;color:#9c968a}
+.sscp-remove-rule{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:transparent;border-radius:8px;cursor:pointer;color:#9c968a;flex:none;transition:background .15s ease,color .15s ease}
 .sscp-remove-rule:hover{background:#fef2f2;color:#b91c1c}
-.sscp-remove-rule .dashicons{font-size:18px;width:18px;height:18px}
+.sscp-remove-rule .dashicons{display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:18px;width:18px;height:18px;line-height:1 !important;margin:0 !important;padding:0 !important;position:relative;top:-1px}
+.sscp-remove-rule .dashicons:before{display:inline-block !important;line-height:1 !important;vertical-align:middle !important}
 
-.sscp-rule-columns{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(280px,1.2fr) minmax(240px,1fr);gap:14px;padding:14px}
-.sscp-rule-col{display:flex;flex-direction:column;gap:12px;min-width:0;padding:12px;background:#fafbfc;border:1px solid #e6e8ec;border-radius:8px}
-.sscp-rule-col-title{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#374151;padding:6px 10px;border-radius:6px}
-.sscp-rule-col--applies .sscp-rule-col-title{background:#eef2ff;color:#3730a3}
+.sscp-rule-columns{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(280px,1.2fr) minmax(240px,1fr);gap:14px;padding:16px}
+.sscp-rule-col{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;background:#fff;border:1px solid #f1ede4;border-radius:10px}
+.sscp-rule-col-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#374151;padding:6px 10px;border-radius:6px}
+.sscp-rule-col--applies .sscp-rule-col-title{background:#fbf5e6;color:#8a6209}
 .sscp-rule-col--condition .sscp-rule-col-title{background:#fef3c7;color:#92400e}
 .sscp-rule-col--action .sscp-rule-col-title{background:#ecfdf5;color:#047857}
-.sscp-rule-col-hint{margin:0;font-size:12px;color:#6b7280;line-height:1.5}
+.sscp-rule-col-hint{margin:0;font-size:12px;color:#6f6a60;line-height:1.5}
 .sscp-rule-field{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
-.sscp-rule-field-label{font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.3px}
+.sscp-rule-field-label{font-size:11px;font-weight:600;color:#6f6a60;text-transform:uppercase;letter-spacing:.3px}
 .sscp-rule-field select{width:100%;margin:0}
 .sscp-rule-field input[type="number"]{height:36px;margin:0;width:100%}
 .sscp-rule-action-input{display:flex;align-items:center;gap:8px}
 .sscp-rule-action-input input[type="number"]{width:120px}
 .sscp-rule-action-suffix{font-weight:600;color:#374151;font-size:15px}
-.sscp-rule-action-note{display:flex;align-items:flex-start;gap:6px;margin:2px 0 0;padding:8px 10px;background:#ecfdf5;border:1px solid #c7ecd9;border-radius:6px;font-size:12px;line-height:1.5;color:#065f46}
+.sscp-rule-action-note{display:flex;align-items:flex-start;gap:6px;margin:2px 0 0;padding:8px 10px;background:#ecfdf5;border:1px solid #c7ecd9;border-radius:8px;font-size:12px;line-height:1.5;color:#065f46}
 .sscp-rule-action-note .dashicons{flex:none;font-size:15px;width:15px;height:15px;margin-top:1px;color:#059669}
-.sscp-rule-condition-note{display:flex;align-items:flex-start;gap:6px;margin:2px 0 0;padding:8px 10px;background:#eff6ff;border:1px solid #c7d8ec;border-radius:6px;font-size:12px;line-height:1.5;color:#1e40af}
-.sscp-rule-condition-note .dashicons{flex:none;font-size:15px;width:15px;height:15px;margin-top:1px;color:#2563eb}
+.sscp-rule-condition-note{display:flex;align-items:flex-start;gap:6px;margin:2px 0 0;padding:8px 10px;background:#fffaf0;border:1px solid #f0e2bb;border-radius:8px;font-size:12px;line-height:1.5;color:#5b4a1f}
+.sscp-rule-condition-note .dashicons{flex:none;font-size:15px;width:15px;height:15px;margin-top:1px;color:#b8860b}
 
 /* Searchable value picker */
-.sscp-rule-picker{position:relative;background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:5px 6px;min-height:36px;display:flex;flex-direction:column;justify-content:center}
-.sscp-rule-picker:focus-within{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}
+.sscp-rule-picker{position:relative;background:#fff;border:1.5px solid #ddd7c7;border-radius:10px;padding:6px 8px;min-height:38px;display:flex;flex-direction:column;justify-content:center;transition:border-color .15s ease, box-shadow .15s ease}
+.sscp-rule-picker:focus-within{border-color:#b8860b;box-shadow:0 0 0 3px rgba(184,134,11,.15)}
 .sscp-picker-chips{display:flex;flex-wrap:wrap;gap:5px}
 .sscp-picker-chips:not(:empty){margin-bottom:5px}
-.sscp-picker-chip{display:inline-flex;align-items:center;gap:5px;background:#eef2ff;color:#3730a3;border-radius:14px;padding:3px 6px 3px 10px;font-size:12px;font-weight:500;line-height:1.6}
-.sscp-picker-remove{border:0;background:transparent;color:#4338ca;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.sscp-picker-chip{display:inline-flex;align-items:center;gap:5px;background:#fbf5e6;color:#8a6209;border:1px solid #f0dfae;border-radius:999px;padding:3px 8px 3px 10px;font-size:12px;font-weight:600;line-height:1.6}
+.sscp-picker-remove{border:0;background:transparent;color:#8a6209;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
 .sscp-picker-remove:hover{color:#b91c1c}
 .sscp-picker-search-wrap{position:relative}
 .sscp-picker-search{width:100%;border:0;box-shadow:none!important;outline:none;height:24px;padding:0 2px;font-size:13px;background:transparent;min-height:24px}
 .sscp-picker-search:focus{box-shadow:none!important;border:0}
-.sscp-picker-results{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:20;background:#fff;border:1px solid #c3c4c7;border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.14);max-height:260px;overflow-y:auto;padding:4px}
-.sscp-picker-result{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;font-size:13px;cursor:pointer;color:#1d2327;border-radius:6px}
-.sscp-picker-result:hover,.sscp-picker-result:focus{background:#f0f3ff;color:#3730a3}
-.sscp-picker-note{padding:8px 10px;font-size:13px;color:#6b7280}
+.sscp-picker-results{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:20;background:#fff;border:1px solid #e3ded2;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.14);max-height:260px;overflow-y:auto;padding:6px}
+.sscp-picker-result{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;font-size:13px;cursor:pointer;color:#1c1a16;border-radius:6px}
+.sscp-picker-result:hover,.sscp-picker-result:focus{background:#faf8f3;color:#8a6209}
+.sscp-picker-note{padding:8px 10px;font-size:13px;color:#6f6a60}
 
 @media (max-width:1200px){
 	.sscp-rule-columns{grid-template-columns:1fr 1fr}
@@ -3022,29 +4146,32 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-email-group-title {
 	margin: 28px 0 6px;
 	font-size: 15px;
-	color: #1d2327;
-	border-bottom: 2px solid #f1f1f1;
+	font-weight: 700;
+	color: #1c1a16;
+	border-bottom: 2px solid #f1ede4;
 	padding-bottom: 6px;
 }
 .sscp-email-group-note {
 	margin: 0 0 12px;
-	color: #646970;
+	color: #6f6a60;
 }
 .sscp-email-tags {
-	background: #fffbeb;
-	border-color: #fde68a;
-	padding: 14px 18px;
+	background: #fffaf0;
+	border: 1px solid #f0e2bb;
+	border-radius: 12px;
+	padding: 16px 20px;
 }
 .sscp-email-tags h4 {
 	margin: 0 0 3px;
-	font-size: 13px;
-	color: #92400e;
+	font-size: 13.5px;
+	font-weight: 700;
+	color: #3d3011;
 }
 .sscp-email-tags > p {
 	margin: 0;
-	font-size: 12px;
+	font-size: 12.5px;
 	line-height: 1.5;
-	color: #a16207;
+	color: #5b4a1f;
 }
 .sscp-email-tag-list {
 	list-style: none;
@@ -3069,15 +4196,15 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	min-width: 92px;
 	text-align: center;
 	background: #fff;
-	border: 1px solid #fde68a;
-	color: #b45309;
+	border: 1px solid #f0e2bb;
+	color: #8a6209;
 	padding: 1px 6px;
-	border-radius: 4px;
+	border-radius: 6px;
 	font-weight: 600;
 	font-size: 11px;
 }
 .sscp-email-tag-list span {
-	color: #646970;
+	color: #6f6a60;
 }
 .sscp-field-editor {
 	margin: 0 0 16px;
@@ -3087,7 +4214,8 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	margin-bottom: 6px;
 }
 .sscp-field-editor .wp-editor-container {
-	border-radius: 6px;
+	border-radius: 8px;
+	border: 1px solid #ddd7c7;
 }
 .sscp-preview-email-status {
 	margin-left: 10px;
@@ -3100,10 +4228,19 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 /* ─────────────── Email notification accordions ─────────────── */
 .sscp-email-accordion {
 	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	border: 1.5px solid #e3ded2;
+	border-radius: 12px;
 	margin: 12px 0;
 	overflow: hidden;
+	transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.sscp-email-accordion:hover {
+	border-color: #dcd2b9;
+}
+
+.sscp-email-accordion.is-open {
+	box-shadow: 0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04);
 }
 
 .sscp-email-accordion-header {
@@ -3113,16 +4250,18 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	padding: 14px 18px;
 	cursor: pointer;
 	user-select: none;
+	background: #fff;
+	transition: background .15s ease;
 }
 
 .sscp-email-accordion-header:hover {
-	background: #f8f9fa;
+	background: #faf8f3;
 }
 
 .sscp-email-accordion-header:focus-visible {
 	outline: 2px solid #b8860b;
 	outline-offset: -2px;
-	border-radius: 8px;
+	border-radius: 12px;
 }
 
 .sscp-email-accordion-switch {
@@ -3138,22 +4277,23 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-email-accordion-titles strong {
 	display: block;
-	color: #1d2327;
-	font-size: 14px;
+	color: #1c1a16;
+	font-size: 14.5px;
+	font-weight: 700;
 	line-height: 1.35;
 }
 
 .sscp-email-accordion-desc {
 	display: block;
 	margin-top: 2px;
-	color: #646970;
+	color: #6f6a60;
 	font-size: 12.5px;
 	line-height: 1.45;
 }
 
 .sscp-email-accordion-chevron {
 	flex-shrink: 0;
-	color: #8c8f94;
+	color: #9c968a;
 	transition: transform 0.15s ease;
 }
 
@@ -3162,8 +4302,8 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 }
 
 .sscp-email-accordion-body {
-	padding: 14px 18px 16px;
-	border-top: 1px solid #f0f0f1;
+	padding: 16px 20px 18px;
+	border-top: 1px solid #f1ede4;
 }
 
 .sscp-email-accordion-body > p {
@@ -3219,22 +4359,24 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-fixed-amount-field {
 	display: flex;
 	align-items: center;
-	border: 1px solid #d2d4d7;
-	border-radius: 8px;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
 	overflow: hidden;
 	background: #fff;
+	transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .sscp-fixed-amount-field:focus-within {
 	border-color: #b8860b;
-	box-shadow: 0 0 0 1px #b8860b;
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
 }
 
 .sscp-fixed-amount-symbol {
-	padding: 0 10px;
-	font-weight: 700;
-	color: #6b7280;
-	background: #f6f7f7;
+	padding: 0 12px;
+	font-weight: 600;
+	color: #6f6a60;
+	background: #faf8f3;
+	border-right: 1px solid #eee8db;
 	align-self: stretch;
 	display: flex;
 	align-items: center;
@@ -3261,28 +4403,75 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	color: #b32d2e;
+	color: #9c968a;
 	text-decoration: none;
-	border-radius: 6px;
+	border-radius: 8px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	padding: 0;
+	transition: background .15s ease, color .15s ease;
 }
 
 .sscp-remove-fixed-amount:hover {
-	background: #fbeaea;
-	color: #b32d2e;
+	background: #fef2f2;
+	color: #b91c1c;
+}
+
+.sscp-remove-fixed-amount .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	line-height: 1 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-remove-fixed-amount .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 .sscp-add-fixed-amount {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	justify-content: center;
+	gap: 6px;
 	margin-top: 4px;
+	font-weight: 600;
+	color: #8a6209;
+	text-decoration: none;
+}
+
+.sscp-add-fixed-amount:hover {
+	color: #b8860b;
 }
 
 .sscp-add-fixed-amount .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
 	width: 18px;
 	height: 18px;
 	font-size: 18px;
-	line-height: 18px;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-add-fixed-amount .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 /* Bulk credit discount tiers repeater */
@@ -3322,22 +4511,24 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-bulk-tier-field {
 	display: flex;
 	align-items: center;
-	border: 1px solid #d2d4d7;
-	border-radius: 8px;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
 	overflow: hidden;
 	background: #fff;
+	transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .sscp-bulk-tier-field:focus-within {
 	border-color: #b8860b;
-	box-shadow: 0 0 0 1px #b8860b;
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
 }
 
 .sscp-bulk-tier-affix {
-	padding: 0 10px;
-	font-weight: 700;
-	color: #6b7280;
-	background: #f6f7f7;
+	padding: 0 12px;
+	font-weight: 600;
+	color: #6f6a60;
+	background: #faf8f3;
+	border-right: 1px solid #eee8db;
 	align-self: stretch;
 	display: flex;
 	align-items: center;
@@ -3358,22 +4549,43 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	outline: none;
 }
 
-.sscp-bulk-tier-type {
+.sscp-bulk-tier-type,
+.sscp-bulk-tier-field.sscp-bulk-tier-type {
+	display: flex;
+	align-items: center;
 	padding: 0;
+	border: none !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	overflow: visible;
 }
 
+.wp-core-ui .sscp-settings-wrap select.sscp-bulk-tier-type-select,
+.sscp-settings-wrap select.sscp-bulk-tier-type-select,
 .sscp-bulk-tier-type-select {
-	flex: 1;
-	border: 0;
-	box-shadow: none;
-	margin: 0;
-	width: 100%;
-	background: transparent;
-	padding: 6px 10px;
+	display: block;
+	width: 100% !important;
+	max-width: 100% !important;
+	height: 38px;
+	min-height: 38px;
+	margin: 0 !important;
+	padding: 6px 12px;
+	border: 1.5px solid #ddd7c7 !important;
+	border-radius: 10px;
+	background: #fff;
+	color: #1c1a16;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: normal;
+	box-sizing: border-box;
+	transition: border-color .15s ease, box-shadow .15s ease;
 }
 
+.wp-core-ui .sscp-settings-wrap select.sscp-bulk-tier-type-select:focus,
+.sscp-settings-wrap select.sscp-bulk-tier-type-select:focus,
 .sscp-bulk-tier-type-select:focus {
-	box-shadow: none;
+	border-color: #b8860b !important;
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, .15) !important;
 	outline: none;
 }
 
@@ -3390,6 +4602,8 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-bulk-tier-value.is-percent .sscp-bulk-tier-affix--percent {
 	display: flex;
+	border-right: 0;
+	border-left: 1px solid #eee8db;
 }
 
 .sscp-remove-bulk-tier {
@@ -3398,18 +4612,75 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	color: #b32d2e;
+	color: #9c968a;
 	text-decoration: none;
-	border-radius: 6px;
+	border-radius: 8px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	padding: 0;
+	transition: background .15s ease, color .15s ease;
 }
 
 .sscp-remove-bulk-tier:hover {
-	background: #fbeaea;
-	color: #b32d2e;
+	background: #fef2f2;
+	color: #b91c1c;
+}
+
+.sscp-remove-bulk-tier .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	line-height: 1 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-remove-bulk-tier .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 .sscp-add-bulk-tier {
 	margin-top: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-weight: 600;
+	color: #8a6209;
+	text-decoration: none;
+}
+
+.sscp-add-bulk-tier:hover {
+	color: #b8860b;
+}
+
+.sscp-add-bulk-tier .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-add-bulk-tier .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 
@@ -3495,16 +4766,31 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 }
 
 .sscp-giftcard-generator-toggle .dashicons {
-	margin: 4px 3px 0 -3px;
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-giftcard-generator-toggle .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
 }
 
 .sscp-giftcard-generator-form {
 	max-width: 640px;
 	margin-top: 14px;
-	padding: 18px 18px 16px;
-	border: 1px solid #d7dfe7;
-	border-radius: 6px;
+	padding: 20px 22px 18px;
+	border: 1px solid #e3ded2;
+	border-radius: 12px;
 	background: #fff;
+	box-shadow: 0 1px 2px rgba(28,26,22,.04);
 }
 
 .sscp-giftcard-generator-form .sscp-gen-row {
@@ -3515,18 +4801,58 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	display: block;
 	margin-bottom: 5px;
 	font-weight: 600;
+	color: #1c1a16;
 }
 
 .sscp-giftcard-generator-form .sscp-gen-desc {
 	display: block;
 	margin-top: 5px;
-	color: #858585;
+	color: #6f6a60;
+	font-size: 12.5px;
 }
 
 .sscp-giftcard-generator-form .sscp-gen-range {
-	display: inline-flex;
+	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 12px;
+	width: 500px;
+	max-width: 100%;
+	margin-top: 2px;
+	margin-bottom: 4px;
+}
+
+.sscp-giftcard-generator-form .sscp-gen-range input[type="number"],
+.sscp-giftcard-generator-form .sscp-gen-range .sscp-gen-range-input {
+	flex: 1 1 0;
+	width: 0 !important;
+	min-width: 120px;
+	height: 38px;
+	margin: 0 !important;
+	padding: 7px 12px !important;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
+	box-sizing: border-box;
+	font-size: 14.5px;
+	text-align: left;
+	background: #fff;
+	transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sscp-giftcard-generator-form .sscp-gen-range input[type="number"]:focus,
+.sscp-giftcard-generator-form .sscp-gen-range .sscp-gen-range-input:focus {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
+	outline: none;
+}
+
+.sscp-giftcard-generator-form .sscp-gen-range .sscp-gen-range-sep,
+.sscp-giftcard-generator-form .sscp-gen-range > span[aria-hidden="true"] {
+	flex: 0 0 auto;
+	color: #6f6a60;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1;
+	user-select: none;
 }
 
 .sscp-gen-actions {
@@ -3547,19 +4873,22 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-gen-result {
 	margin-top: 16px;
-	padding: 12px 14px;
-	border-radius: 6px;
-	border-left: 4px solid #2271b1;
-	background: #f6f7f7;
+	padding: 14px 16px;
+	border-radius: 10px;
+	border: 1px solid #e3ded2;
+	background: #faf8f3;
 }
 
 .sscp-gen-result.sscp-gen-success {
-	border-left-color: #46b450;
+	background: #f0fdf4;
+	border-color: #bbf7d0;
+	color: #166534;
 }
 
 .sscp-gen-result.sscp-gen-error {
-	border-left-color: #d63638;
-	color: #8a1f1f;
+	background: #fef2f2;
+	border-color: #fecaca;
+	color: #991b1b;
 }
 
 .sscp-gen-result-msg {
@@ -3591,4 +4920,369 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-activity-filters input[type="date"] {
 	line-height: 1.6;
+}
+
+/* Activity log: customer filter, linked order / voucher, who made a change */
+.sscp-activity-customer-notice {
+	margin: 0 0 12px;
+}
+
+/* The customer search sits inline with the other filters, not on a row of its
+   own (the select2 fallback above makes every container full width). */
+.sscp-activity-filters .select2-container {
+	width: 260px !important;
+}
+
+.sscp-activity-email {
+	color: #64748b;
+}
+
+.sscp-activity-filter-customer {
+	display: inline-flex;
+	align-items: center;
+	color: #94a3b8;
+	text-decoration: none;
+	vertical-align: middle;
+}
+
+.sscp-activity-filter-customer:hover,
+.sscp-activity-filter-customer:focus {
+	color: #2271b1;
+}
+
+.sscp-activity-filter-customer .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-activity-filter-customer .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+}
+
+.sscp-log-links code {
+	font-size: 12px;
+}
+
+.sscp-log-actor {
+	display: inline-block;
+	color: #64748b;
+	font-size: 12px;
+}
+
+/* Settings search */
+.sscp-settings-search {
+	position: relative;
+	margin-top: 0;
+	margin-bottom: 10px;
+}
+
+.sscp-settings-search + .sscp-vertical-tabs {
+	margin-top: 0;
+}
+
+.sscp-settings-search > .dashicons-search {
+	position: absolute;
+	top: 50%;
+	left: 10px;
+	transform: translateY(-50%);
+	color: #9c968a;
+	pointer-events: none;
+}
+
+.sscp-settings-search .sscp-settings-search-input {
+	width: 100%;
+	min-height: 38px;
+	padding: 4px 10px 4px 34px;
+	border: 1.5px solid #ddd7c7;
+	border-radius: 10px;
+	box-shadow: 0 1px 2px rgba(28,26,22,0.04);
+	background: #faf8f3;
+}
+
+.sscp-settings-search .sscp-settings-search-input:focus {
+	border-color: #b8860b;
+	background: #ffffff;
+	box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
+	outline: none;
+}
+
+.sscp-settings-search-results {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 100;
+	width: 380px;
+	max-width: calc(100vw - 40px);
+	max-height: 420px;
+	overflow-y: auto;
+	padding: 6px;
+	background: #ffffff;
+	border: 1px solid #e3ded2;
+	border-radius: 10px;
+	box-shadow: 0 12px 32px rgba(28, 26, 22, 0.12);
+}
+
+.sscp-settings-search-results[hidden] {
+	display: none;
+}
+
+.sscp-search-result {
+	display: block;
+	padding: 8px 10px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.sscp-search-result:hover,
+.sscp-search-result.is-active {
+	background: #faf8f3;
+}
+
+.sscp-search-result-title {
+	display: block;
+	color: #1c1a16;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.sscp-search-result-title mark {
+	padding: 0 1px;
+	background: #fde68a;
+	border-radius: 2px;
+	color: inherit;
+}
+
+.sscp-search-result-context {
+	display: block;
+	margin-top: 2px;
+	color: #64748b;
+	font-size: 12px;
+}
+
+.sscp-search-result.is-unavailable .sscp-search-result-title {
+	color: #64748b;
+}
+
+.sscp-search-result-hint {
+	display: block;
+	margin-top: 2px;
+	color: #b45309;
+	font-size: 11px;
+	font-style: italic;
+}
+
+.sscp-search-empty {
+	padding: 10px;
+	color: #64748b;
+}
+
+.sscp-search-flash {
+	border-radius: 6px;
+	animation: sscp-search-flash 2s ease-out;
+}
+
+@keyframes sscp-search-flash {
+	0%,
+	30% {
+		background-color: rgba(253, 230, 138, 0.65);
+		box-shadow: 0 0 0 4px rgba(253, 230, 138, 0.65);
+	}
+	100% {
+		background-color: transparent;
+		box-shadow: 0 0 0 4px rgba(253, 230, 138, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sscp-search-flash {
+		animation: none;
+		outline: 3px solid #f59e0b;
+		outline-offset: 2px;
+	}
+}
+
+@media (max-width: 1200px) {
+	.sscp-settings-search-results {
+		width: 100%;
+		max-width: none;
+	}
+}
+
+/* Unsaved changes: sidebar marker and save bar status */
+.sscp-vertical-tabs .nav-tab .sscp-tab-unsaved {
+	display: none;
+}
+
+.sscp-vertical-tabs .nav-tab.sscp-tab-dirty .sscp-tab-unsaved {
+	display: inline-block;
+	flex-shrink: 0;
+	width: 8px;
+	height: 8px;
+	margin-left: auto;
+	background: #d97706;
+	border-radius: 50%;
+}
+
+.sscp-vertical-tabs .nav-tab.nav-tab-active.sscp-tab-dirty .sscp-tab-unsaved {
+	background: #ffffff;
+}
+
+.sscp-save-actions.has-unsaved {
+	border-color: #f59e0b;
+	box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06), inset 4px 0 0 #f59e0b;
+}
+
+.sscp-unsaved-status[hidden] {
+	display: none;
+}
+
+.sscp-unsaved-status {
+	color: #92400e;
+	font-size: 13px;
+}
+
+.sscp-unsaved-label {
+	font-weight: 600;
+}
+
+.sscp-save-actions .sscp-unsaved-tab.button-link {
+	color: #92400e;
+	text-decoration: underline;
+}
+
+.sscp-save-actions .sscp-unsaved-tab + .sscp-unsaved-tab::before {
+	content: "\00b7";
+	display: inline-block;
+	margin-right: 6px;
+	text-decoration: none;
+}
+
+/* Setup wizard launcher (settings sidebar and Quick Setup Guide). */
+.sscp-wizard-launch {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 20px;
+	margin-bottom: 10px;
+	padding: 10px 12px;
+	border: 1px solid #f0dfae;
+	border-radius: 12px;
+	background: linear-gradient(135deg, #fffaf0, #fff);
+	box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+	color: #1f2937;
+	text-decoration: none;
+	transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.sscp-wizard-launch:hover,
+.sscp-wizard-launch:focus {
+	border-color: #b8860b;
+	box-shadow: 0 6px 16px rgba(184,134,11,0.15);
+	color: #1f2937;
+	transform: translateY(-1px);
+}
+
+.sscp-wizard-launch:focus {
+	outline: 2px solid #b8860b;
+	outline-offset: 2px;
+}
+
+.sscp-wizard-launch-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 32px;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+	background: linear-gradient(135deg, #b8860b, #8a6209);
+	color: #fff;
+}
+
+.sscp-wizard-launch-icon .dashicons {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+	line-height: 1 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	position: relative;
+	top: -1px;
+}
+
+.sscp-wizard-launch-icon .dashicons:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+}
+
+.sscp-wizard-launch-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.3;
+}
+
+.sscp-wizard-launch-text strong {
+	font-size: 13px;
+}
+
+.sscp-wizard-launch-text small {
+	color: #6b7280;
+	font-size: 11.5px;
+}
+
+.sscp-wizard-launch-arrow {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	line-height: 1 !important;
+	position: relative;
+	top: -1px;
+	color: #b8860b;
+	transition: transform .15s ease;
+}
+
+.sscp-wizard-launch-arrow:before {
+	display: inline-block !important;
+	line-height: 1 !important;
+	vertical-align: middle !important;
+}
+
+.sscp-wizard-launch:hover .sscp-wizard-launch-arrow {
+	transform: translateX(2px);
+}
+
+.sscp-wizard-launch + .sscp-settings-search {
+	margin-top: 12px;
+}
+
+.sscp-setup-guide-header-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sscp-wizard-launch,
+	.sscp-wizard-launch-arrow {
+		transition: none;
+	}
 }

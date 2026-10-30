@@ -4,11 +4,11 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit78290f29a7b0d724f9d5895324ff4638
+class ComposerStaticInitRelyWPStoreCredit
 {
     public static $files = array (
         '8d50dc88e56bace65e1e72f6017983ed' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
-        '796395df932b59a5ceff9c2fc166c93c' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
+        '6e804a9a4515ea74ce69ff7376f5d435' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
     );
 
     public static $classMap = array (
@@ -18,7 +18,7 @@ class ComposerStaticInit78290f29a7b0d724f9d5895324ff4638
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->classMap = ComposerStaticInit78290f29a7b0d724f9d5895324ff4638::$classMap;
+            $loader->classMap = ComposerStaticInitRelyWPStoreCredit::$classMap;
 
         }, null, ClassLoader::class);
     }

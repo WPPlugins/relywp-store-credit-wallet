@@ -500,6 +500,46 @@ function sscp_get_credit_debt( $user_id ) {
 }
 
 /**
+ * Cancel part of a user's outstanding clawback debt, when the reversal that
+ * booked it is undone.
+ *
+ * @param int   $user_id User ID.
+ * @param float $amount  Amount of debt to cancel.
+ * @return float Debt actually cancelled (no more than is outstanding).
+ */
+function sscp_cancel_credit_debt( $user_id, $amount ) {
+	$user_id = absint( $user_id );
+	$amount  = round( abs( (float) $amount ), 4 );
+
+	if ( ! $user_id || $amount <= 0 ) {
+		return 0.0;
+	}
+
+	// Same lock as sscp_add_credit_debt(), so a concurrent change is not lost.
+	$lock_key = 'balance_' . $user_id;
+	$lock     = sscp_acquire_lock_guarded( $lock_key );
+	if ( false === $lock ) {
+		$lock = sscp_acquire_lock_guarded( $lock_key );
+	}
+	$locked = ( 'locked' === $lock );
+
+	wp_cache_delete( $user_id, 'user_meta' );
+
+	$debt      = max( 0.0, round( (float) get_user_meta( $user_id, '_sscp_cashback_debt', true ), 4 ) );
+	$cancelled = min( $debt, $amount );
+
+	if ( $cancelled > 0 ) {
+		update_user_meta( $user_id, '_sscp_cashback_debt', round( $debt - $cancelled, 4 ) );
+	}
+
+	if ( $locked ) {
+		sscp_release_lock( $lock_key );
+	}
+
+	return $cancelled;
+}
+
+/**
  * Recover outstanding clawback debt from a user's balance whenever credit is added.
  *
  * The recovery is itself a deduction, which fires sscp_credit_deducted (not
@@ -624,6 +664,408 @@ function sscp_reclaim_credit( $user_id, $amount, $note = '', $order = null ) {
 
 	return $deducted;
 }
+
+/* -------------------------------------------------------------------------
+ * Payment confirmed by the merchant
+ * -------------------------------------------------------------------------
+ * Purchased credit is delivered when payment is captured
+ * (woocommerce_payment_complete) or the order is completed. Bank transfer and
+ * cheque orders never fire the first - they wait on-hold until the merchant sees
+ * the money and moves them to processing - so without this their credit would
+ * sit undelivered until the order was also marked completed.
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Announce that an on-hold order has been moved to processing, i.e. its payment
+ * has been confirmed.
+ *
+ * Cash on delivery is excluded: a COD order can reach processing before any
+ * money has changed hands, so its credit still waits for completed.
+ *
+ * @param int           $order_id Order ID.
+ * @param WC_Order|null $order    Order.
+ */
+function sscp_maybe_confirm_order_payment( $order_id, $order = null ) {
+	$order = $order instanceof WC_Order ? $order : wc_get_order( $order_id );
+	if ( ! $order ) {
+		return;
+	}
+
+	/**
+	 * Filter whether moving an on-hold order to processing confirms its payment,
+	 * which delivers any store credit it sold.
+	 *
+	 * @param bool     $confirmed Default true, except for cash on delivery.
+	 * @param WC_Order $order     Order.
+	 */
+	if ( ! apply_filters( 'sscp_on_hold_to_processing_confirms_payment', 'cod' !== $order->get_payment_method(), $order ) ) {
+		return;
+	}
+
+	/**
+	 * Fires when the merchant has confirmed an order's payment by moving it from
+	 * on-hold to processing.
+	 *
+	 * @param int $order_id Order ID.
+	 */
+	do_action( 'sscp_order_payment_confirmed', $order->get_id() );
+}
+add_action( 'woocommerce_order_status_on-hold_to_processing', 'sscp_maybe_confirm_order_payment', 10, 2 );
+
+/* -------------------------------------------------------------------------
+ * Partial refunds of orders that sold store credit
+ * -------------------------------------------------------------------------
+ * A top-up, gift card, gift or credit membership is reversed in full when its
+ * order is cancelled or fully refunded. A partial refund leaves the order in its
+ * paid status, so each of those modules also takes back the refunded share of
+ * what it awarded - otherwise refunding one of two gift cards would return the
+ * money and leave the customer with both cards' worth of credit.
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Whether an order line sells store credit (a top-up, gift card or gift).
+ *
+ * @param WC_Order_Item $item Order line.
+ * @return bool
+ */
+function sscp_is_credit_sale_item( $item ) {
+	if ( ! $item instanceof WC_Order_Item_Product ) {
+		return false;
+	}
+
+	$sells = (float) $item->get_meta( '_sscp_topup_amount' ) > 0
+		|| (bool) $item->get_meta( '_sscp_giftcard' )
+		|| (float) $item->get_meta( '_sscp_gift_amount' ) > 0;
+
+	/**
+	 * Filter whether an order line sells store credit.
+	 *
+	 * @param bool                  $sells Whether the line sells store credit.
+	 * @param WC_Order_Item_Product $item  Order line.
+	 */
+	return (bool) apply_filters( 'sscp_is_credit_sale_item', $sells, $item );
+}
+
+/**
+ * Whether every product line on an order sells store credit.
+ *
+ * @param WC_Order $order Order.
+ * @return bool
+ */
+function sscp_order_sells_only_credit( $order ) {
+	$items = $order->get_items();
+	if ( ! $items ) {
+		return false;
+	}
+
+	foreach ( $items as $item ) {
+		if ( ! sscp_is_credit_sale_item( $item ) ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Money refunded on an order as a bare amount, without naming any line.
+ *
+ * @param WC_Order $order Order.
+ * @return float Order currency.
+ */
+function sscp_order_unitemised_refund_total( $order ) {
+	$total = 0.0;
+
+	foreach ( $order->get_refunds() as $refund ) {
+		if ( ! $refund->get_items( array( 'line_item', 'fee', 'shipping' ) ) ) {
+			$total += abs( (float) $refund->get_amount() );
+		}
+	}
+
+	return $total;
+}
+
+/**
+ * The share (0-1) of an order line's value refunded so far.
+ *
+ * Itemised refunds count against the line they name. On an order that sells
+ * nothing but store credit, a refund entered as a bare amount is spread across
+ * the lines in proportion to the order total. On a mixed order it cannot be tied
+ * to the credit, so it is left for the merchant - see
+ * sscp_note_unitemised_credit_refund().
+ *
+ * @param WC_Order              $order Order.
+ * @param WC_Order_Item_Product $item  Order line.
+ * @return float
+ */
+function sscp_order_item_refunded_share( $order, $item ) {
+	$share      = 0.0;
+	$line_total = (float) $item->get_total();
+	$quantity   = (int) $item->get_quantity();
+
+	if ( $line_total > 0 ) {
+		$share = abs( (float) $order->get_total_refunded_for_item( $item->get_id() ) ) / $line_total;
+	} elseif ( $quantity > 0 ) {
+		// A line discounted to nothing has no value to measure - use the quantity.
+		$share = abs( (int) $order->get_qty_refunded_for_item( $item->get_id() ) ) / $quantity;
+	}
+
+	$order_total = (float) $order->get_total();
+	if ( $order_total > 0 && sscp_order_sells_only_credit( $order ) ) {
+		$share += sscp_order_unitemised_refund_total( $order ) / $order_total;
+	}
+
+	return max( 0.0, min( 1.0, $share ) );
+}
+
+/**
+ * Find the order line a recorded credit award came from.
+ *
+ * Awards record their line ID. Older awards did not, so they are matched to the
+ * order's only qualifying line when there is exactly one.
+ *
+ * @param WC_Order $order   Order.
+ * @param array    $entry   Recorded award.
+ * @param callable $matches Whether a line belongs to the module that made the award.
+ * @return WC_Order_Item_Product|null
+ */
+function sscp_resolve_award_item( $order, $entry, $matches ) {
+	if ( ! empty( $entry['item_id'] ) ) {
+		$item = $order->get_item( (int) $entry['item_id'] );
+		return $item instanceof WC_Order_Item_Product ? $item : null;
+	}
+
+	$found = array();
+	foreach ( $order->get_items() as $item ) {
+		if ( call_user_func( $matches, $item ) ) {
+			$found[] = $item;
+		}
+	}
+
+	return 1 === count( $found ) ? $found[0] : null;
+}
+
+/**
+ * Take back part of a credit award, however it was delivered.
+ *
+ * Account credit is reclaimed from the balance, with anything already spent held
+ * as clawback debt. A voucher is reduced by the amount; whatever its holder had
+ * already spent is held as debt when the voucher belongs to the customer, or
+ * noted on the order when it went to someone else.
+ *
+ * @param array    $args {
+ *     @type string $delivery   account|voucher (a voucher with no ID is treated as account).
+ *     @type int    $user_id    Customer the award belongs to (0 for a voucher held by someone else).
+ *     @type int    $voucher_id Voucher ID, for voucher delivery.
+ *     @type float  $amount     Base-currency amount to take back.
+ *     @type string $note       Credit-history note.
+ * }
+ * @param WC_Order $order Order the award came from.
+ * @return float Amount dealt with - 0 when a busy voucher means it must be retried.
+ */
+function sscp_reclaim_award_portion( $args, $order ) {
+	$amount     = round( abs( (float) ( isset( $args['amount'] ) ? $args['amount'] : 0 ) ), 4 );
+	$user_id    = isset( $args['user_id'] ) ? absint( $args['user_id'] ) : 0;
+	$voucher_id = isset( $args['voucher_id'] ) ? absint( $args['voucher_id'] ) : 0;
+	$note       = isset( $args['note'] ) ? (string) $args['note'] : '';
+
+	if ( $amount <= 0 ) {
+		return 0.0;
+	}
+
+	// A voucher award with no voucher ID fell back to the account balance when it
+	// was delivered, so it is reclaimed from there.
+	if ( isset( $args['delivery'] ) && 'voucher' === $args['delivery'] && $voucher_id ) {
+		$result = sscp_adjust_voucher_remaining( $voucher_id, -$amount );
+		if ( false === $result ) {
+			return 0.0;
+		}
+
+		$spent = round( $amount - abs( (float) $result['changed'] ), 4 );
+		if ( $spent > 0.0001 ) {
+			sscp_record_voucher_reversal_shortfall( $voucher_id, $spent, (bool) $user_id );
+
+			if ( $user_id ) {
+				sscp_add_credit_debt( $user_id, $spent );
+				/* translators: %s: formatted store credit amount */
+				$message = __( '%s of the refunded voucher credit had already been spent. It has been recorded as a clawback and will be recovered from the next credit this customer receives.', 'relywp-store-credit-wallet' );
+			} else {
+				/* translators: %s: formatted store credit amount */
+				$message = __( '%s of the refunded voucher credit had already been spent by its holder and could not be recovered.', 'relywp-store-credit-wallet' );
+			}
+
+			$order->add_order_note( sprintf( $message, wp_strip_all_tags( sscp_format_credit( $spent ) ) ) );
+		}
+
+		return $amount;
+	}
+
+	if ( $user_id ) {
+		sscp_reclaim_credit( $user_id, $amount, $note, $order );
+	}
+
+	return $amount;
+}
+
+/**
+ * Record voucher value a reversal counted as taken back but could not remove.
+ *
+ * A reversal shrinks a voucher by at most what is left on it. Anything its holder
+ * had already spent is either booked as the customer's clawback debt or written
+ * off. Recording which on the voucher lets sscp_return_award_portion() undo
+ * exactly that when the refund is deleted, instead of refilling the voucher with
+ * value it never lost.
+ *
+ * @param int   $voucher_id Voucher (coupon) ID.
+ * @param float $amount     Amount that could not be removed from the voucher.
+ * @param bool  $as_debt    Whether it was booked as the customer's clawback debt.
+ * @return void
+ */
+function sscp_record_voucher_reversal_shortfall( $voucher_id, $amount, $as_debt ) {
+	$voucher_id = absint( $voucher_id );
+	$amount     = round( (float) $amount, 4 );
+
+	if ( ! $voucher_id || $amount <= 0 ) {
+		return;
+	}
+
+	$key = $as_debt ? '_sscp_reclaim_debt' : '_sscp_reclaim_unbacked';
+	update_post_meta( $voucher_id, $key, round( (float) get_post_meta( $voucher_id, $key, true ) + $amount, 4 ) );
+}
+
+/**
+ * Give back part of a credit award that an earlier refund took away.
+ *
+ * The reverse of sscp_reclaim_award_portion(), used when that refund is deleted
+ * without any money having left the store. Account credit is added back as a
+ * positive reversal (so reports net it out), which also settles any clawback debt
+ * first; a voucher has its balance restored.
+ *
+ * @param array    $args  Same keys as sscp_reclaim_award_portion().
+ * @param WC_Order $order Order the award came from.
+ * @return float Amount given back - 0 when a busy voucher means it must be retried.
+ */
+function sscp_return_award_portion( $args, $order ) {
+	$amount     = round( abs( (float) ( isset( $args['amount'] ) ? $args['amount'] : 0 ) ), 4 );
+	$user_id    = isset( $args['user_id'] ) ? absint( $args['user_id'] ) : 0;
+	$voucher_id = isset( $args['voucher_id'] ) ? absint( $args['voucher_id'] ) : 0;
+
+	if ( $amount <= 0 ) {
+		return 0.0;
+	}
+
+	if ( isset( $args['delivery'] ) && 'voucher' === $args['delivery'] && $voucher_id ) {
+		// Only what the reversal actually removed goes back on the voucher. The
+		// part its holder had already spent was booked as the customer's debt
+		// (cancelled now) or written off (nothing to give back).
+		$debt_held = round( (float) get_post_meta( $voucher_id, '_sscp_reclaim_debt', true ), 4 );
+		$lost_held = round( (float) get_post_meta( $voucher_id, '_sscp_reclaim_unbacked', true ), 4 );
+		$debt_part = round( max( 0.0, min( $amount, $debt_held ) ), 4 );
+		$lost_part = round( max( 0.0, min( $amount - $debt_part, $lost_held ) ), 4 );
+		$refill    = round( $amount - $debt_part - $lost_part, 4 );
+
+		if ( $refill > 0 && false === sscp_adjust_voucher_remaining( $voucher_id, $refill ) ) {
+			return 0.0;
+		}
+
+		if ( $lost_part > 0 ) {
+			update_post_meta( $voucher_id, '_sscp_reclaim_unbacked', round( $lost_held - $lost_part, 4 ) );
+		}
+
+		if ( $debt_part > 0 ) {
+			update_post_meta( $voucher_id, '_sscp_reclaim_debt', round( $debt_held - $debt_part, 4 ) );
+
+			// Debt already recovered from later credit was paid, so it is repaid.
+			$repaid = $user_id ? round( $debt_part - sscp_cancel_credit_debt( $user_id, $debt_part ), 4 ) : 0.0;
+			if ( $repaid > 0.0001 ) {
+				sscp_adjust_balance(
+					$user_id,
+					$repaid,
+					'reverse',
+					sprintf(
+						/* translators: %s: order number */
+						__( 'Store credit given back: a refund was deleted from order #%s', 'relywp-store-credit-wallet' ),
+						$order->get_order_number()
+					),
+					array( 'order_id' => $order->get_id() )
+				);
+			}
+		}
+
+		return $amount;
+	}
+
+	if ( ! $user_id ) {
+		return 0.0;
+	}
+
+	sscp_adjust_balance(
+		$user_id,
+		$amount,
+		'reverse',
+		sprintf(
+			/* translators: %s: order number */
+			__( 'Store credit given back: a refund was deleted from order #%s', 'relywp-store-credit-wallet' ),
+			$order->get_order_number()
+		),
+		array( 'order_id' => $order->get_id() )
+	);
+
+	return $amount;
+}
+
+/**
+ * Flag an order whose partial refund could not be matched to the credit it sold.
+ *
+ * Only awards made before per-line tracking can hit this, and only on orders
+ * with several credit lines. Noted once per order.
+ *
+ * @param WC_Order $order Order (saved by the caller).
+ * @return void
+ */
+function sscp_note_unmatched_credit_refund( $order ) {
+	if ( $order->get_meta( '_sscp_credit_refund_unmatched_noted' ) ) {
+		return;
+	}
+
+	$order->update_meta_data( '_sscp_credit_refund_unmatched_noted', 1 );
+	$order->add_order_note( __( 'Part of this order was refunded, but the store credit it sold was issued before per-line tracking, so the refunded share could not be worked out automatically. Please adjust the customer\'s store credit manually.', 'relywp-store-credit-wallet' ) );
+}
+
+/**
+ * Point out a bare-amount refund that could not be applied to the credit an order sold.
+ *
+ * On an order selling both store credit and other products, a refund that names
+ * no lines cannot be attributed, so the credit is left alone and the merchant is
+ * told why.
+ *
+ * @param int $order_id  Order ID.
+ * @param int $refund_id Refund ID.
+ * @return void
+ */
+function sscp_note_unitemised_credit_refund( $order_id, $refund_id ) {
+	$order  = wc_get_order( $order_id );
+	$refund = wc_get_order( $refund_id );
+
+	if ( ! $order || ! $refund || $refund->get_items( array( 'line_item', 'fee', 'shipping' ) ) ) {
+		return;
+	}
+
+	$has_credit = false;
+	$has_other  = false;
+	foreach ( $order->get_items() as $item ) {
+		if ( sscp_is_credit_sale_item( $item ) ) {
+			$has_credit = true;
+		} else {
+			$has_other = true;
+		}
+	}
+
+	if ( $has_credit && $has_other ) {
+		$order->add_order_note( __( 'This refund is not linked to any items, so the store credit sold on this order was not adjusted. If the refund was for store credit, refund the credit line itself, or deduct the credit from the customer\'s balance.', 'relywp-store-credit-wallet' ) );
+	}
+}
+add_action( 'woocommerce_order_partially_refunded', 'sscp_note_unitemised_credit_refund', 30, 2 );
 
 /* -------------------------------------------------------------------------
  * Unpaid order credit holds
@@ -857,13 +1299,18 @@ function sscp_log_exclude_types_sql( $types ) {
 function sscp_add_log( $user_id, $amount, $balance_after, $type, $note = '', $args = array() ) {
 	global $wpdb;
 
+	$reference = isset( $args['reference'] ) ? sanitize_text_field( $args['reference'] ) : '';
+	if ( '' === $reference ) {
+		$reference = sscp_log_actor_reference( $user_id, $type );
+	}
+
 	$data = array(
 		'user_id'       => absint( $user_id ),
 		'amount'        => round( (float) $amount, 4 ),
 		'balance_after' => round( (float) $balance_after, 4 ),
 		'type'          => sanitize_key( $type ),
 		'note'          => sanitize_text_field( $note ),
-		'reference'     => isset( $args['reference'] ) ? sanitize_text_field( $args['reference'] ) : '',
+		'reference'     => $reference,
 		'order_id'      => isset( $args['order_id'] ) ? absint( $args['order_id'] ) : 0,
 		'voucher_id'    => isset( $args['voucher_id'] ) ? absint( $args['voucher_id'] ) : 0,
 		'created_at'    => current_time( 'mysql' ),
@@ -890,6 +1337,125 @@ function sscp_add_log( $user_id, $amount, $balance_after, $type, $note = '', $ar
 	}
 
 	return (int) $wpdb->insert_id;
+}
+
+/**
+ * The log reference recording which staff member made a change.
+ *
+ * A row written while a store manager is signed in - a manual adjustment, a
+ * refund to credit from the order screen - records who did it, so the activity
+ * log answers "who changed this balance?" as well as "what changed". It lives in
+ * the existing reference column rather than a new one: an install whose schema
+ * update had not run yet would otherwise fail every log write.
+ *
+ * A manager's own checkout is not attributed (they are the customer there), but a
+ * manual adjustment always is, even to their own balance.
+ *
+ * Scheduled work is never attributed. Action Scheduler's async queue runner is
+ * a loopback request carrying the cookies of whichever manager loaded wp-admin,
+ * so without this an expired hold or a subscription renewal would be logged as
+ * that manager's doing.
+ *
+ * @param int    $user_id Customer the row belongs to.
+ * @param string $type    Log type.
+ * @return string 'actor:<id>', or '' when no staff member is involved.
+ */
+function sscp_log_actor_reference( $user_id, $type ) {
+	if ( wp_doing_cron() || sscp_action_scheduler_executing() ) {
+		return '';
+	}
+
+	$actor_id = get_current_user_id();
+
+	if ( ! $actor_id || ! current_user_can( 'manage_woocommerce' ) ) {
+		return '';
+	}
+
+	if ( 'admin' !== $type && absint( $user_id ) === $actor_id ) {
+		return '';
+	}
+
+	return 'actor:' . $actor_id;
+}
+
+/**
+ * Whether an Action Scheduler action is running in this request.
+ *
+ * Pass true or false to record an action starting or finishing; call with no
+ * argument to read.
+ *
+ * @param bool|null $running Optional. Whether an action is starting (true) or has finished (false).
+ * @return bool
+ */
+function sscp_action_scheduler_executing( $running = null ) {
+	static $depth = 0;
+
+	if ( true === $running ) {
+		++$depth;
+	} elseif ( false === $running ) {
+		$depth = max( 0, $depth - 1 );
+	}
+
+	return $depth > 0;
+}
+
+/**
+ * Record that an Action Scheduler action has started.
+ *
+ * Action Scheduler runs one action at a time, and an action it cancels as
+ * corrupted fires neither of the "finished" hooks, so each action starts from a
+ * clean count rather than inheriting one left behind.
+ *
+ * @return void
+ */
+function sscp_action_scheduler_begin() {
+	while ( sscp_action_scheduler_executing() ) {
+		sscp_action_scheduler_executing( false );
+	}
+	sscp_action_scheduler_executing( true );
+}
+add_action( 'action_scheduler_begin_execute', 'sscp_action_scheduler_begin' );
+add_action( 'action_scheduler_canceled_corrupted_action', 'sscp_action_scheduler_end' );
+add_action( 'action_scheduler_failed_validation', 'sscp_action_scheduler_end' );
+
+/**
+ * Record that an Action Scheduler action has finished or failed.
+ *
+ * @return void
+ */
+function sscp_action_scheduler_end() {
+	sscp_action_scheduler_executing( false );
+}
+add_action( 'action_scheduler_after_execute', 'sscp_action_scheduler_end' );
+add_action( 'action_scheduler_failed_execution', 'sscp_action_scheduler_end' );
+
+/**
+ * The staff member recorded against a log row, if any.
+ *
+ * @param object $log Log row.
+ * @return int User ID, or 0.
+ */
+function sscp_log_actor_id( $log ) {
+	$reference = isset( $log->reference ) ? (string) $log->reference : '';
+
+	if ( 0 !== strpos( $reference, 'actor:' ) ) {
+		return 0;
+	}
+
+	return absint( substr( $reference, 6 ) );
+}
+
+/**
+ * Number of activity log entries for a user.
+ *
+ * @param int $user_id User ID.
+ * @return int
+ */
+function sscp_count_user_log( $user_id ) {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Trusted internal table name; values are prepared.
+	return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', sscp_log_table(), absint( $user_id ) ) );
 }
 
 /**

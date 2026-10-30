@@ -1143,6 +1143,16 @@ add_filter( 'woocommerce_cart_totals_get_fees_from_cart_taxes', 'sscp_correct_cr
  * @param WC_Cart $cart Cart object.
  */
 function sscp_apply_credit_fee( $cart ) {
+	// WooCommerce Subscriptions recalculates a separate "recurring cart" for every
+	// subscription in the cart, and that fires this hook again. Credit redeemed at
+	// checkout pays for today's order only: a fee added here would be copied onto the
+	// subscription and then onto every renewal order, discounting each one with credit
+	// that is only ever deducted once. Bail before touching the fee-tax target, which
+	// belongs to the main cart's calculation.
+	if ( is_object( $cart ) && ! empty( $cart->recurring_cart_key ) ) {
+		return;
+	}
+
 	// Clear any target left by a previous calculation before the early returns below,
 	// so a suppressed fee can never be trued up against a stale figure.
 	sscp_credit_fee_target( false );
@@ -2039,6 +2049,97 @@ add_action( 'woocommerce_checkout_order_processed', 'sscp_capture_redemption_for
 add_action( 'woocommerce_store_api_checkout_order_processed', 'sscp_capture_redemption_for_order', 20, 1 );
 
 /**
+ * Store credit an order took from the balance that has not been handed back
+ * through a refund (base currency).
+ *
+ * Refunds can return part of it (see sscp_return_redeemed_credit_with_refund());
+ * every path that restores or re-reserves the order's credit works on this
+ * figure so nothing is returned twice.
+ *
+ * @param WC_Order $order Order.
+ * @return float
+ */
+function sscp_order_redeemed_credit_unreturned( $order ) {
+	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
+	$account   = ( is_array( $breakdown ) && ! empty( $breakdown['account'] ) ) ? (float) $breakdown['account'] : 0.0;
+
+	return max( 0.0, round( $account - (float) $order->get_meta( '_sscp_credit_redeemed_returned' ), 4 ) );
+}
+
+/**
+ * Store credit the activity log shows was redeemed on an order (base currency).
+ *
+ * The total of every "spend" entry recorded against the order, less what the
+ * Store Credit gateway charged (also logged as spend). Paths that hand redeemed
+ * credit back cap what they return at this, because the order's redemption meta
+ * alone is not proof the credit was taken: before 1.1.0, WooCommerce
+ * Subscriptions copied a parent order's redemption meta onto the subscription and
+ * every renewal created from it, so those renewals claim credit they never took.
+ *
+ * @param int $order_id Order ID.
+ * @return float
+ */
+function sscp_order_credit_spent_in_ledger( $order_id ) {
+	global $wpdb;
+
+	$order_id = absint( $order_id );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; must be read fresh.
+	$spent = (float) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE( SUM( -amount ), 0 ) FROM %i WHERE order_id = %d AND type = 'spend' AND amount < 0", sscp_log_table(), $order_id ) );
+
+	$order = wc_get_order( $order_id );
+	if ( $order ) {
+		$spent -= (float) $order->get_meta( '_sscp_paid_with_credit' );
+	}
+
+	return max( 0.0, round( $spent, 4 ) );
+}
+
+/**
+ * Store credit an order is currently holding that a refund could return (base currency).
+ *
+ * Nothing while the credit is already back in the balance after a failed payment.
+ *
+ * @param WC_Order $order Order.
+ * @return float
+ */
+function sscp_order_redeemed_credit_outstanding( $order ) {
+	if ( ! $order->get_meta( '_sscp_credit_redeemed_deducted' ) || $order->get_meta( '_sscp_credit_redeemed_restored' ) ) {
+		return 0.0;
+	}
+
+	return sscp_order_redeemed_credit_unreturned( $order );
+}
+
+/**
+ * Base-currency credit per unit of the order's currency for its store credit discount.
+ *
+ * Taken from the order itself - what was deducted against the discount line it
+ * paid for - so a refund converts at the rate the credit was spent at.
+ *
+ * @param WC_Order $order Order.
+ * @return float
+ */
+function sscp_order_redeemed_credit_rate( $order ) {
+	$discount = 0.0;
+	foreach ( $order->get_items( 'fee' ) as $fee_item ) {
+		if ( sscp_is_credit_fee_item( $fee_item ) ) {
+			$discount += abs( (float) $fee_item->get_total() ) + abs( (float) $fee_item->get_total_tax() );
+		}
+	}
+
+	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
+	$taken     = ( is_array( $breakdown ) && ! empty( $breakdown['account'] ) ) ? (float) $breakdown['account'] : 0.0;
+	$taken    += (float) $order->get_meta( '_sscp_credit_redeemed_shortfall' );
+
+	if ( $discount > 0 && $taken > 0 ) {
+		return $taken / $discount;
+	}
+
+	return (float) sscp_mc_convert_to_base( 1, $order->get_currency() );
+}
+
+/**
  * Restore redeemed credit when an order is cancelled, failed or refunded.
  *
  * @param int $order_id Order ID.
@@ -2088,6 +2189,25 @@ function sscp_refund_redemption_for_order( $order_id ) {
 		return;
 	}
 
+	/**
+	 * Filter whether a failed order hands its redeemed credit straight back.
+	 *
+	 * A failed checkout payment restores immediately so the customer is not left
+	 * without their credit while they decide what to do. Orders that are retried
+	 * automatically (such as subscription renewals, which the payment retry
+	 * system charges again over the following days) can keep it reserved instead;
+	 * they are released through their own path if they are never paid.
+	 *
+	 * @param bool     $restore Whether to restore now. Default true.
+	 * @param WC_Order $order   The failed order.
+	 */
+	if ( $order->has_status( 'failed' ) && ! apply_filters( 'sscp_restore_redeemed_credit_on_failed', true, $order ) ) {
+		if ( $locked ) {
+			sscp_release_lock( $lock_key );
+		}
+		return;
+	}
+
 	$user_id   = $order->get_user_id();
 	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
 
@@ -2098,8 +2218,12 @@ function sscp_refund_redemption_for_order( $order_id ) {
 		return;
 	}
 
-	if ( ! empty( $breakdown['account'] ) ) {
-		sscp_add_credit( $user_id, (float) $breakdown['account'], sprintf(
+	// Anything already returned with a partial refund is not returned again, and
+	// nothing is returned that the ledger shows this order never took.
+	$to_restore = min( sscp_order_redeemed_credit_unreturned( $order ), sscp_order_credit_spent_in_ledger( $order_id ) );
+
+	if ( $to_restore > 0 ) {
+		sscp_add_credit( $user_id, $to_restore, sprintf(
 			/* translators: %s: order number */
 			__( 'Store credit refunded from order #%s', 'relywp-store-credit-wallet' ),
 			$order->get_order_number()
@@ -2167,8 +2291,7 @@ function sscp_repay_restored_credit_before_pay( $order ) {
 		return;
 	}
 
-	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
-	$reserved  = ( is_array( $breakdown ) && ! empty( $breakdown['account'] ) ) ? round( (float) $breakdown['account'], 4 ) : 0.0;
+	$reserved  = sscp_order_redeemed_credit_unreturned( $order );
 	$user_id   = $order->get_user_id();
 
 	$ok = false;
@@ -2216,13 +2339,7 @@ function sscp_repay_restored_credit_before_pay( $order ) {
 
 	// The balance no longer covers the discount (spent elsewhere since the
 	// failure). Remove the unfunded discount and stop this payment attempt.
-	$fee_removed = false;
-	foreach ( $order->get_items( 'fee' ) as $item_id => $fee_item ) {
-		if ( $fee_item->get_name() === sscp_get_credit_fee_label() && (float) $fee_item->get_total() < 0 ) {
-			$order->remove_item( $item_id );
-			$fee_removed = true;
-		}
-	}
+	$fee_removed = sscp_remove_credit_fee_items( $order );
 
 	$order->update_meta_data( '_sscp_credit_redeemed', 0 );
 	$order->update_meta_data( '_sscp_credit_redeemed_breakdown', array( 'account' => 0 ) );
@@ -2285,8 +2402,7 @@ function sscp_settle_restored_credit_on_paid( $order_id ) {
 		return;
 	}
 
-	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
-	$reserved  = ( is_array( $breakdown ) && ! empty( $breakdown['account'] ) ) ? round( (float) $breakdown['account'], 4 ) : 0.0;
+	$reserved  = sscp_order_redeemed_credit_unreturned( $order );
 	$user_id   = $order->get_user_id();
 
 	if ( $reserved <= 0 || ! $user_id ) {
@@ -2312,7 +2428,16 @@ function sscp_settle_restored_credit_on_paid( $order_id ) {
 
 	$shortfall = round( $reserved - $taken, 4 );
 	if ( $shortfall > 0.0001 ) {
-		$order->update_meta_data( '_sscp_credit_redeemed_shortfall', $shortfall );
+		// Record only what was actually taken back, as the capture does, so a later
+		// cancel or refund returns that and no more. The shortfall adds to any
+		// recorded at capture, keeping sscp_order_redeemed_credit_rate() exact.
+		$breakdown            = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
+		$breakdown            = is_array( $breakdown ) ? $breakdown : array();
+		$breakdown['account'] = round( (float) $order->get_meta( '_sscp_credit_redeemed_returned' ) + $taken, 4 );
+
+		$order->update_meta_data( '_sscp_credit_redeemed_breakdown', $breakdown );
+		$order->update_meta_data( '_sscp_credit_redeemed', $breakdown['account'] );
+		$order->update_meta_data( '_sscp_credit_redeemed_shortfall', round( (float) $order->get_meta( '_sscp_credit_redeemed_shortfall' ) + $shortfall, 4 ) );
 		$order->add_order_note( sprintf(
 			/* translators: %s: formatted store credit amount */
 			__( 'Store credit redemption shortfall of %s: the order was paid with its credit discount in place, but the restored credit had partly been spent elsewhere. Please review.', 'relywp-store-credit-wallet' ),
@@ -2330,6 +2455,359 @@ add_action( 'woocommerce_payment_complete', 'sscp_settle_restored_credit_on_paid
 add_action( 'woocommerce_order_status_on-hold', 'sscp_settle_restored_credit_on_paid', 20, 1 );
 add_action( 'woocommerce_order_status_processing', 'sscp_settle_restored_credit_on_paid', 20, 1 );
 add_action( 'woocommerce_order_status_completed', 'sscp_settle_restored_credit_on_paid', 20, 1 );
+
+/**
+ * Whether an order fee line is the store credit redemption discount.
+ *
+ * Lines written since fee items were tagged carry `_sscp_credit_fee`; older ones
+ * are recognised by the configured label, as everywhere else in the plugin.
+ *
+ * @param WC_Order_Item_Fee $item Fee line.
+ * @return bool
+ */
+function sscp_is_credit_fee_item( $item ) {
+	if ( ! $item instanceof WC_Order_Item_Fee || (float) $item->get_total() >= 0 ) {
+		return false;
+	}
+
+	return (bool) $item->get_meta( '_sscp_credit_fee' ) || $item->get_name() === sscp_get_credit_fee_label();
+}
+
+/**
+ * Tag the redemption discount fee line as it is written to an order.
+ *
+ * Lets later code recognise the line even if the credit label is renamed in
+ * the meantime.
+ *
+ * @param WC_Order_Item_Fee $item    Fee line being created.
+ * @param string            $fee_key Cart fee key.
+ * @param object            $fee     Cart fee.
+ */
+function sscp_tag_credit_fee_item( $item, $fee_key, $fee ) {
+	if ( isset( $fee->name ) && $fee->name === sscp_get_credit_fee_label() && (float) $fee->amount < 0 ) {
+		$item->add_meta_data( '_sscp_credit_fee', 1, true );
+	}
+}
+add_action( 'woocommerce_checkout_create_order_fee_item', 'sscp_tag_credit_fee_item', 10, 3 );
+
+/**
+ * Remove every store credit discount line from an order object.
+ *
+ * Only changes the object; the caller decides whether to recalculate and save.
+ *
+ * @param WC_Order $order Order.
+ * @return bool Whether any line was removed.
+ */
+function sscp_remove_credit_fee_items( $order ) {
+	$removed = false;
+
+	foreach ( $order->get_items( 'fee' ) as $item_id => $fee_item ) {
+		if ( sscp_is_credit_fee_item( $fee_item ) ) {
+			$order->remove_item( $item_id );
+			$removed = true;
+		}
+	}
+
+	return $removed;
+}
+
+/**
+ * Unwind an unpaid order's store credit redemption.
+ *
+ * Returns any credit still held by the order to the balance and clears the
+ * redemption records, so the order can capture credit afresh (or be paid in
+ * full). Used when an unpaid order is about to be rebuilt from the cart - a
+ * retried checkout, or a subscription renewal being paid through the cart - and
+ * when an unpaid renewal is abandoned.
+ *
+ * @param WC_Order $order     Order.
+ * @param bool     $strip_fee Also remove the discount line and recalculate. Pass
+ *                            false when the order's lines are about to be rebuilt
+ *                            from the cart anyway.
+ * @param string   $note      Credit history note. A default is used when empty.
+ * @return float Credit returned to the balance (base currency).
+ */
+function sscp_release_order_redemption( $order, $strip_fee = false, $note = '' ) {
+	if ( ! $order instanceof WC_Order ) {
+		return 0.0;
+	}
+
+	$order_id = $order->get_id();
+
+	// Same lock as the restore, re-reservation and settle paths.
+	$lock_key = 'order_credit_restore_' . $order_id;
+	$lock     = sscp_acquire_lock_guarded( $lock_key );
+	if ( false === $lock ) {
+		return 0.0;
+	}
+	$locked = ( 'locked' === $lock );
+
+	sscp_refresh_order_cache( $order_id );
+	$order = wc_get_order( $order_id );
+
+	// Only unpaid orders are ever unwound; a paid order has spent its credit.
+	if ( ! $order || ! $order->get_meta( '_sscp_credit_redeemed_deducted' ) || ! $order->has_status( array( 'pending', 'failed', 'checkout-draft' ) ) ) {
+		if ( $locked ) {
+			sscp_release_lock( $lock_key );
+		}
+		return 0.0;
+	}
+
+	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
+	$held      = ( is_array( $breakdown ) && ! empty( $breakdown['account'] ) && ! $order->get_meta( '_sscp_credit_redeemed_restored' ) )
+		? min( sscp_order_redeemed_credit_unreturned( $order ), sscp_order_credit_spent_in_ledger( $order_id ) )
+		: 0.0;
+	$user_id   = $order->get_user_id();
+
+	if ( $held > 0 && $user_id ) {
+		if ( '' === $note ) {
+			/* translators: %s: order number */
+			$note = sprintf( __( 'Store credit returned from unpaid order #%s', 'relywp-store-credit-wallet' ), $order->get_order_number() );
+		}
+
+		// The customer has not lost anything - the credit is simply back in their
+		// wallet to use again - so this is not something to email them about.
+		sscp_credit_emails_suppressed( true );
+		sscp_add_credit( $user_id, $held, $note, array( 'type' => 'refund', 'order_id' => $order_id ) );
+		sscp_credit_emails_suppressed( false );
+	} else {
+		$held = 0.0;
+	}
+
+	$order->delete_meta_data( '_sscp_credit_redeemed_deducted' );
+	$order->delete_meta_data( '_sscp_credit_redeemed_restored' );
+	$order->delete_meta_data( '_sscp_credit_redeemed_shortfall' );
+	$order->delete_meta_data( '_sscp_credit_redeemed' );
+	$order->delete_meta_data( '_sscp_credit_redeemed_breakdown' );
+	// Returns made against this redemption go with it, or a re-captured order
+	// would subtract them from credit it has only just taken.
+	$order->delete_meta_data( '_sscp_credit_redeemed_returned' );
+	$order->delete_meta_data( '_sscp_redeemed_return_map' );
+
+	if ( $held > 0 ) {
+		$order->add_order_note( sprintf(
+			/* translators: %s: formatted store credit amount */
+			__( '%s of store credit held by this unpaid order was returned to the customer.', 'relywp-store-credit-wallet' ),
+			wp_strip_all_tags( sscp_format_credit( $held ) )
+		) );
+	}
+
+	/**
+	 * Fires after an unpaid order's store credit redemption has been unwound.
+	 *
+	 * @param WC_Order $order Order (not yet saved).
+	 * @param float    $held  Credit returned to the balance (base currency).
+	 */
+	do_action( 'sscp_order_redemption_released', $order, $held );
+
+	if ( $strip_fee && sscp_remove_credit_fee_items( $order ) ) {
+		// Rebuild the tax lines from the remaining items rather than re-rating the
+		// order, so nothing but the removed discount changes.
+		$order->update_taxes();
+		$order->calculate_totals( false );
+	} else {
+		$order->save();
+	}
+
+	if ( $locked ) {
+		sscp_release_lock( $lock_key );
+	}
+
+	return $held;
+}
+
+/**
+ * Unwind the previous redemption when the classic checkout resumes an unpaid order.
+ *
+ * WooCommerce reuses a pending or failed order from the session (a retried
+ * checkout, or a subscription renewal being paid through the cart) and rebuilds
+ * its lines from the cart. The old discount line goes with them, but the credit
+ * it held and the "already captured" marker would stay: the credit would be
+ * stranded and the new selection never captured. Releasing here lets the capture
+ * that follows record exactly what this attempt applies.
+ *
+ * @param int $order_id Order being resumed.
+ */
+function sscp_release_redemption_on_resume( $order_id ) {
+	$order = wc_get_order( absint( $order_id ) );
+
+	if ( $order && $order->get_meta( '_sscp_credit_redeemed_deducted' ) ) {
+		sscp_release_order_redemption( $order, false );
+	}
+}
+add_action( 'woocommerce_resume_order', 'sscp_release_redemption_on_resume', 5 );
+
+/**
+ * Block checkout equivalent of sscp_release_redemption_on_resume().
+ *
+ * The Store API rebuilds a reused order's lines from the cart before this action
+ * fires, so only the balance and markers need unwinding - the fee lines on the
+ * order now belong to this attempt and must be left alone.
+ *
+ * Runs when the order is placed, just ahead of the capture at priority 20. The
+ * Store API also rebuilds a reused order every time the checkout block loads or
+ * updates (woocommerce_store_api_checkout_update_order_meta), and unwinding
+ * there would return the credit while the discount line stays on an order that
+ * can still be paid from its pay page.
+ *
+ * @param WC_Order $order Order being placed.
+ */
+function sscp_release_redemption_on_store_api_update( $order ) {
+	if ( $order instanceof WC_Order && $order->get_meta( '_sscp_credit_redeemed_deducted' ) ) {
+		sscp_release_order_redemption( $order, false );
+	}
+}
+add_action( 'woocommerce_store_api_checkout_order_processed', 'sscp_release_redemption_on_store_api_update', 5 );
+
+/**
+ * The HTTP method of the Store API checkout request being handled, if any.
+ *
+ * @param string|null $method Optional. Method to record for this request.
+ * @return string Upper-case method, or '' outside a Store API checkout request.
+ */
+function sscp_store_api_checkout_method( $method = null ) {
+	static $current = '';
+
+	if ( null !== $method ) {
+		$current = strtoupper( (string) $method );
+	}
+
+	return $current;
+}
+
+/**
+ * Record the method of each Store API checkout request as it is dispatched.
+ *
+ * Read from the dispatched request itself, so a checkout request inside a Store
+ * API batch is seen with its own method rather than the batch's POST.
+ *
+ * @param mixed           $response Response so far (passed through).
+ * @param array           $handler  Route handler.
+ * @param WP_REST_Request $request  Request.
+ * @return mixed
+ */
+function sscp_note_store_api_checkout_method( $response, $handler, $request ) {
+	if ( $request instanceof WP_REST_Request && preg_match( '#^/wc/store(/v\d+)?/checkout/?$#', $request->get_route() ) ) {
+		sscp_store_api_checkout_method( $request->get_method() );
+	}
+
+	return $response;
+}
+add_filter( 'rest_request_before_callbacks', 'sscp_note_store_api_checkout_method', 10, 3 );
+
+/**
+ * Keep a reused unpaid order consistent when the block checkout rebuilds it.
+ *
+ * Loading or updating the block checkout rebuilds a reused pending or failed
+ * order's lines from the cart and saves it. For an ordinary order the cart has to
+ * match the order for it to be reused, so nothing changes. WooCommerce
+ * Subscriptions forces the reuse of renewal orders, though, so the rebuilt credit
+ * discount can differ from the credit the order's records say it took:
+ *
+ * - a discount line no credit was taken for (credit carried over to the cart
+ *   was pre-selected), which a payment retry would then charge net of; or
+ * - a discount line gone while the order still holds, or restored, its credit,
+ *   so paying the full total would also cost the customer that credit.
+ *
+ * Either way the order is returned to a clean, full-price state: any credit it
+ * holds goes back to the balance and the discount line is removed. Placing the
+ * order (the POST) rebuilds it from the cart again, and the capture then records
+ * exactly what that attempt applies. An order whose discount matches its records
+ * is left alone, with its credit still held.
+ *
+ * Only placing the order is skipped. That always comes through the REST server,
+ * so its POST is recorded; the page-load rebuild does not (the checkout block
+ * preloads the route by calling it directly), so it reads as no method at all.
+ *
+ * @param WC_Order $order Order the Store API just rebuilt.
+ */
+function sscp_reconcile_rebuilt_store_api_order( $order ) {
+	if ( ! $order instanceof WC_Order || 'POST' === sscp_store_api_checkout_method() || ! $order->has_status( array( 'pending', 'failed' ) ) ) {
+		return;
+	}
+
+	$breakdown = $order->get_meta( '_sscp_credit_redeemed_breakdown' );
+	$deducted  = (bool) $order->get_meta( '_sscp_credit_redeemed_deducted' );
+	$expected  = ( $deducted && is_array( $breakdown ) && ! empty( $breakdown['account'] ) ) ? (float) $breakdown['account'] : 0.0;
+	$applied   = sscp_get_order_applied_credit_base( $order );
+
+	if ( abs( $applied - $expected ) < 0.01 ) {
+		return;
+	}
+
+	if ( $deducted ) {
+		sscp_release_order_redemption( $order, true );
+
+		// Another request held the order's lock, so nothing was released: leave
+		// the order as it is rather than drop the record of the credit it holds.
+		sscp_refresh_order_cache( $order->get_id() );
+		$fresh = wc_get_order( $order->get_id() );
+		if ( ! $fresh || $fresh->get_meta( '_sscp_credit_redeemed_deducted' ) ) {
+			return;
+		}
+
+		// The release works on a fresh copy of the order, but the Store API saves
+		// its own copy again later in the request (a PUT stores the posted
+		// fields), so that copy must match or it would write the old state back.
+		foreach ( array( '_sscp_credit_redeemed_deducted', '_sscp_credit_redeemed_restored', '_sscp_credit_redeemed_shortfall', '_sscp_credit_redeemed', '_sscp_credit_redeemed_breakdown', '_sscp_credit_redeemed_returned', '_sscp_redeemed_return_map' ) as $key ) {
+			$order->delete_meta_data( $key );
+		}
+	}
+
+	if ( sscp_remove_credit_fee_items( $order ) ) {
+		$order->update_taxes();
+		$order->calculate_totals( false );
+	} else {
+		$order->save();
+	}
+}
+add_action( 'woocommerce_store_api_checkout_update_order_meta', 'sscp_reconcile_rebuilt_store_api_order', 20 );
+
+/**
+ * Return the credit held by an unpaid order that is trashed or deleted.
+ *
+ * Tidying up abandoned pending orders is routine, and the scheduled hold release
+ * can only act on an order that still exists. Only unpaid orders are touched -
+ * see sscp_release_order_redemption().
+ *
+ * @param int  $order_id  Order ID.
+ * @param bool $strip_fee Whether to also remove the discount line (a trashed
+ *                        order can be restored, so it must not keep an unfunded
+ *                        discount).
+ */
+function sscp_release_redemption_on_removal( $order_id, $strip_fee = false ) {
+	$order = wc_get_order( absint( $order_id ) );
+
+	if ( $order && 'shop_order' === $order->get_type() && $order->get_meta( '_sscp_credit_redeemed_deducted' ) ) {
+		sscp_release_order_redemption( $order, $strip_fee );
+	}
+}
+
+/**
+ * Trash handler for sscp_release_redemption_on_removal().
+ *
+ * @param int $order_id Order ID.
+ */
+function sscp_release_redemption_on_trash( $order_id ) {
+	sscp_release_redemption_on_removal( $order_id, true );
+}
+add_action( 'woocommerce_before_trash_order', 'sscp_release_redemption_on_trash', 10, 1 );
+add_action( 'woocommerce_before_delete_order', 'sscp_release_redemption_on_removal', 10, 1 );
+
+/**
+ * Legacy (posts table) order storage equivalent of the removal handlers above.
+ *
+ * @param int $post_id Post ID being trashed or deleted.
+ */
+function sscp_release_redemption_on_post_removal( $post_id ) {
+	if ( 'shop_order' !== get_post_type( $post_id ) ) {
+		return;
+	}
+
+	sscp_release_redemption_on_removal( $post_id, doing_action( 'wp_trash_post' ) );
+}
+add_action( 'wp_trash_post', 'sscp_release_redemption_on_post_removal', 10, 1 );
+add_action( 'before_delete_post', 'sscp_release_redemption_on_post_removal', 10, 1 );
 
 /**
  * Clear any stale selection that exceeds available credit when the cart loads.

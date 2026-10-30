@@ -323,9 +323,16 @@ function sscp_export_activity_csv() {
 
 	$meta = sscp_get_report_type_meta();
 
+	// Voucher codes are the coupon titles: load them in one query rather than one per row.
+	$voucher_ids = array_filter( array_map( 'absint', wp_list_pluck( (array) $rows, 'voucher_id' ) ) );
+	if ( $voucher_ids ) {
+		_prime_post_caches( array_unique( $voucher_ids ), false, false );
+	}
+
 	sscp_stream_csv_headers( 'store-credit-activity-' . gmdate( 'Y-m-d' ) . '.csv' );
 	$out = fopen( 'php://output', 'w' );
 
+	// New columns go on the end so spreadsheets built on the earlier layout keep working.
 	sscp_csv_write_row( $out, array(
 		__( 'Date', 'relywp-store-credit-wallet' ),
 		__( 'Customer', 'relywp-store-credit-wallet' ),
@@ -334,6 +341,9 @@ function sscp_export_activity_csv() {
 		__( 'Amount', 'relywp-store-credit-wallet' ),
 		__( 'Balance After', 'relywp-store-credit-wallet' ),
 		__( 'Note', 'relywp-store-credit-wallet' ),
+		__( 'Order ID', 'relywp-store-credit-wallet' ),
+		__( 'Voucher', 'relywp-store-credit-wallet' ),
+		__( 'Recorded By', 'relywp-store-credit-wallet' ),
 	) );
 
 	foreach ( (array) $rows as $row ) {
@@ -348,6 +358,9 @@ function sscp_export_activity_csv() {
 			sscp_export_amount( $row->amount ),
 			sscp_export_amount( $row->balance_after ),
 			$row->note,
+			$row->order_id ? (int) $row->order_id : '',
+			$row->voucher_id ? (string) get_post_field( 'post_title', (int) $row->voucher_id ) : '',
+			sscp_log_actor_name( $row ),
 		) );
 	}
 

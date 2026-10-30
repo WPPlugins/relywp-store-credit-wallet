@@ -94,7 +94,31 @@ function sscp_mc_get_base_currency() {
 
 	switch ( $provider ) {
 		case 'woocs':
-			if ( isset( $GLOBALS['WOOCS'] ) && ! empty( $GLOBALS['WOOCS']->default_currency ) ) {
+			// Read the currency WOOCS flags as its base ("etalon") rather than its
+			// default_currency property: WOOCS overwrites that property with an
+			// order's currency whenever an order is completed or its completed email
+			// is sent, so for the rest of that request (a cron batch of renewals, a
+			// completed order awarding cashback) it no longer names the base and
+			// every conversion from that currency would silently run at 1:1.
+			if ( isset( $GLOBALS['WOOCS'] ) && method_exists( $GLOBALS['WOOCS'], 'get_currencies' ) ) {
+				foreach ( (array) $GLOBALS['WOOCS']->get_currencies() as $code => $data ) {
+					if ( ! empty( $data['is_etalon'] ) ) {
+						$base = (string) $code;
+						break;
+					}
+				}
+			}
+			// The free edition's get_currencies() returns only the first two
+			// currencies, which need not include the base; the saved list has all.
+			if ( ! $base ) {
+				foreach ( (array) get_option( 'woocs', array() ) as $code => $data ) {
+					if ( is_array( $data ) && ! empty( $data['is_etalon'] ) ) {
+						$base = (string) $code;
+						break;
+					}
+				}
+			}
+			if ( ! $base && isset( $GLOBALS['WOOCS'] ) && ! empty( $GLOBALS['WOOCS']->default_currency ) ) {
 				$base = $GLOBALS['WOOCS']->default_currency;
 			}
 			break;

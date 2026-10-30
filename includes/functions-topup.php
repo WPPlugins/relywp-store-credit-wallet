@@ -697,6 +697,7 @@ function sscp_topup_credit_order(  $order_id  ) {
             'delivery'   => $delivery,
             'amount'     => $total,
             'voucher_id' => ( isset( $result['voucher_id'] ) ? (int) $result['voucher_id'] : 0 ),
+            'item_id'    => (int) $item->get_id(),
         );
     }
     if ( empty( $awarded ) ) {
@@ -726,6 +727,12 @@ add_action(
 );
 add_action(
     'woocommerce_order_status_completed',
+    'sscp_topup_credit_order',
+    20,
+    1
+);
+add_action(
+    'sscp_order_payment_confirmed',
     'sscp_topup_credit_order',
     20,
     1
@@ -775,10 +782,12 @@ function sscp_topup_reverse_order(  $order_id  ) {
         $order->get_order_number()
      );
     foreach ( $awarded as $entry ) {
+        // Partial refunds may already have taken some of this award back.
+        $left = round( (( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0 )) - (( isset( $entry['reversed'] ) ? (float) $entry['reversed'] : 0.0 )), 4 );
         if ( 'voucher' === $entry['delivery'] && !empty( $entry['voucher_id'] ) ) {
             // Cancel the voucher, and flag anything the customer already spent from it:
             // that value is gone, and silently swallowing it hides a real loss.
-            $spent = sscp_voucher_spent_amount( (int) $entry['voucher_id'], ( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0 ) );
+            $spent = ( $left > 0.0001 ? sscp_voucher_spent_amount( (int) $entry['voucher_id'], $left ) : 0.0 );
             sscp_update_voucher_status( (int) $entry['voucher_id'], 'cancelled' );
             if ( $spent > 0.0001 ) {
                 sscp_add_credit_debt( $user_id, $spent );
@@ -788,12 +797,12 @@ function sscp_topup_reverse_order(  $order_id  ) {
                     wp_strip_all_tags( sscp_format_credit( $spent ) )
                  ) );
             }
-        } elseif ( !empty( $entry['amount'] ) ) {
+        } elseif ( $left > 0.0001 ) {
             // Take back what the balance can cover and hold the rest as clawback debt,
             // rather than clamping at zero and absorbing the difference.
             sscp_reclaim_credit(
                 $user_id,
-                (float) $entry['amount'],
+                $left,
                 $note,
                 $order
             );
@@ -830,6 +839,125 @@ add_action(
     'sscp_topup_reverse_order',
     20,
     1
+);
+/**
+ * Take back the refunded share of purchased credit after a partial refund.
+ *
+ * Each award is reduced to match how much of its line is still paid for, and
+ * the amount taken back is recorded on the award so repeated partial refunds -
+ * and the full reversal if the order is later cancelled or fully refunded -
+ * never take the same credit twice.
+ *
+ * @param int         $order_id Order ID.
+ * @param bool|string $resync   True to also give back credit when less of the
+ *                              order is now refunded (a refund was deleted).
+ *                              'detach' when the deleted refund was paid out:
+ *                              set the surplus aside instead. Default false.
+ */
+function sscp_topup_reverse_partial_refund(  $order_id, $resync = false  ) {
+    $order = wc_get_order( $order_id );
+    if ( !$order || !$order->get_meta( '_sscp_topup_credited' ) || $order->get_meta( '_sscp_topup_reversed' ) ) {
+        return;
+    }
+    // Same lock as the full reversal, so the two can never overlap.
+    $lock_key = 'order_topup_reverse_' . $order->get_id();
+    $lock = sscp_acquire_lock_guarded( $lock_key );
+    if ( false === $lock ) {
+        return;
+    }
+    $locked = 'locked' === $lock;
+    sscp_refresh_order_cache( $order->get_id() );
+    $order = wc_get_order( $order->get_id() );
+    $awarded = ( $order ? $order->get_meta( '_sscp_topup_awarded' ) : null );
+    if ( !$order || $order->get_meta( '_sscp_topup_reversed' ) || !$order->get_user_id() || !is_array( $awarded ) ) {
+        if ( $locked ) {
+            sscp_release_lock( $lock_key );
+        }
+        return;
+    }
+    $note = sprintf( 
+        /* translators: %s: order number */
+        __( 'Purchased credit reversed for a partial refund on order #%s', 'relywp-store-credit-wallet' ),
+        $order->get_order_number()
+     );
+    $is_topup_line = function ( $item ) {
+        return (float) $item->get_meta( '_sscp_topup_amount' ) > 0;
+    };
+    $changed = false;
+    foreach ( $awarded as $i => $entry ) {
+        $amount = ( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0 );
+        if ( $amount <= 0 ) {
+            continue;
+        }
+        $item = sscp_resolve_award_item( $order, $entry, $is_topup_line );
+        if ( !$item ) {
+            sscp_note_unmatched_credit_refund( $order );
+            $changed = true;
+            continue;
+        }
+        // Credit taken back for refunds that were paid out and then deleted is
+        // detached: it stays taken, but no remaining refund accounts for it.
+        $reversed = ( isset( $entry['reversed'] ) ? (float) $entry['reversed'] : 0.0 );
+        $detached = ( isset( $entry['detached'] ) ? (float) $entry['detached'] : 0.0 );
+        $due = round( $amount * sscp_order_item_refunded_share( $order, $item ) + $detached - $reversed, 4 );
+        $portion = array(
+            'delivery'   => $entry['delivery'],
+            'user_id'    => $order->get_user_id(),
+            'voucher_id' => ( isset( $entry['voucher_id'] ) ? (int) $entry['voucher_id'] : 0 ),
+            'amount'     => $due,
+            'note'       => $note,
+        );
+        if ( 'detach' === $resync ) {
+            if ( $due < -0.0001 ) {
+                $awarded[$i]['detached'] = round( $detached - $due, 4 );
+                $changed = true;
+            }
+            continue;
+        }
+        if ( $resync && $due < -0.0001 ) {
+            $portion['amount'] = min( -$due, $reversed );
+            $back = sscp_return_award_portion( $portion, $order );
+            if ( $back > 0 ) {
+                $awarded[$i]['reversed'] = round( $reversed - $back, 4 );
+                $changed = true;
+            }
+            continue;
+        }
+        if ( $due <= 0.0001 ) {
+            continue;
+        }
+        $done = sscp_reclaim_award_portion( $portion, $order );
+        if ( $done > 0 ) {
+            $awarded[$i]['reversed'] = round( $reversed + $done, 4 );
+            $changed = true;
+        }
+    }
+    if ( $changed ) {
+        $order->update_meta_data( '_sscp_topup_awarded', $awarded );
+        $order->save();
+    }
+    if ( $locked ) {
+        sscp_release_lock( $lock_key );
+    }
+}
+
+add_action(
+    'woocommerce_order_partially_refunded',
+    'sscp_topup_reverse_partial_refund',
+    20,
+    1
+);
+add_action(
+    'sscp_refund_removed',
+    'sscp_topup_reverse_partial_refund',
+    20,
+    2
+);
+add_action(
+    'sscp_paid_refund_removed',
+    'sscp_topup_reverse_partial_refund',
+    20,
+    2
 );
 /**
  * Keep purchased top-up credit out of the order-side cashback earning base.

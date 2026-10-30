@@ -19,9 +19,14 @@
 	/**
 	 * WooCommerce toggles editor sections with show_if_{type} classes; add ours
 	 * to the sections a store credit product still needs.
+	 *
+	 * Only sections already limited to simple products are touched. A section
+	 * with no show_if_ class shows for every type (ours included), and adding
+	 * one would hide it everywhere else - e.g. the SKU/stock group and other
+	 * plugins' Inventory fields.
 	 */
 	function addTypeClasses() {
-		$( '#general_product_data .show_if_simple, #inventory_product_data .show_if_simple, #inventory_product_data .options_group' )
+		$( '#general_product_data .show_if_simple, #inventory_product_data .show_if_simple' )
 			.addClass( 'show_if_' + TYPE );
 	}
 

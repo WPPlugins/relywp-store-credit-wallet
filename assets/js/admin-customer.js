@@ -25,6 +25,74 @@
 			.show();
 	}
 
+	/**
+	 * Format an amount in the shop's base currency, mirroring wc_price().
+	 *
+	 * @param {number} amount Amount.
+	 * @return {string}
+	 */
+	function formatAmount( amount ) {
+		var cur      = settings.currency || {};
+		var decimals = parseInt( cur.decimals, 10 );
+		decimals     = isNaN( decimals ) ? 2 : decimals;
+
+		// The server keeps 4 decimal places, so show any the store's own
+		// precision would round away - the confirmation must name the amount
+		// that is actually applied.
+		var exact    = String( parseFloat( Math.abs( amount ).toFixed( 4 ) ) ).split( '.' );
+		decimals     = Math.max( decimals, exact[ 1 ] ? exact[ 1 ].length : 0 );
+
+		var parts = Math.abs( amount ).toFixed( decimals ).split( '.' );
+		parts[ 0 ] = parts[ 0 ].replace( /\B(?=(\d{3})+(?!\d))/g, cur.thousandSep || '' );
+
+		var number = parts.join( cur.decimalSep || '.' );
+		var symbol = cur.symbol || '';
+
+		switch ( cur.position ) {
+			case 'right':
+				return number + symbol;
+			case 'left_space':
+				return symbol + ' ' + number;
+			case 'right_space':
+				return number + ' ' + symbol;
+			default:
+				return symbol + number;
+		}
+	}
+
+	/**
+	 * Ask the merchant to confirm a credit change, naming the customer.
+	 *
+	 * In the Customers list every row carries an amount box with Add/Remove
+	 * buttons, and Enter in the box adds - so both directions are confirmed
+	 * there. On the Customer Overview there is only one customer, so only a
+	 * removal is confirmed, as before.
+	 *
+	 * @param {jQuery} container Credit controls wrapper.
+	 * @param {string} direction add|remove.
+	 * @param {number} amount    Amount entered.
+	 * @return {boolean} Whether to go ahead.
+	 */
+	function confirmChange( container, direction, amount ) {
+		var isList = 'compact' === container.data( 'context' );
+
+		if ( 'add' === direction && ! isList ) {
+			return true;
+		}
+
+		var name     = String( container.data( 'customer' ) || '' ) || '#' + container.data( 'user-id' );
+		var template = 'add' === direction ? strings.confirmAddTo : strings.confirmRemoveFrom;
+		// Function replacements, so a "$" in the amount or the name is not read
+		// as a replacement pattern.
+		var message  = template
+			? template
+				.replace( '%1$s', function () { return formatAmount( amount ); } )
+				.replace( '%2$s', function () { return name; } )
+			: strings.confirmRemove;
+
+		return ! message || window.confirm( message );
+	}
+
 	function updateDisplays( userId, data ) {
 		$( '.sscp-account-display[data-user-id="' + userId + '"] .sscp-account-value' ).html( data.account_html );
 		$( '.sscp-total-display[data-user-id="' + userId + '"] .sscp-total-value' ).html( data.total_html );
@@ -48,7 +116,7 @@
 			return;
 		}
 
-		if ( 'remove' === direction && strings.confirmRemove && ! window.confirm( strings.confirmRemove ) ) {
+		if ( ! confirmChange( container, direction, amount ) ) {
 			return;
 		}
 

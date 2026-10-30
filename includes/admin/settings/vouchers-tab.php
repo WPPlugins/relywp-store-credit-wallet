@@ -213,10 +213,10 @@ function sscp_field_voucher_fixed_amounts() {
 
 		<p>
 			<button type="button" class="button sscp-add-fixed-amount">
+				<span class="dashicons dashicons-plus-alt" aria-hidden="true"></span>
 				<span><?php 
     esc_html_e( 'Add voucher amount', 'relywp-store-credit-wallet' );
     ?></span>
-				<span class="dashicons dashicons-plus-alt" style="margin-top: 7px; font-size: 15px;"></span>
 			</button>
 		</p>
 		<?php 

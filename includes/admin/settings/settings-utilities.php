@@ -1420,6 +1420,11 @@ function sscp_get_select_options(  $key  ) {
             'completed'  => __( 'Order completed', 'relywp-store-credit-wallet' ),
             'processing' => __( 'Order processing', 'relywp-store-credit-wallet' ),
         ),
+        'subs_renewal_credit_mode'  => array(
+            'off'      => __( 'Off', 'relywp-store-credit-wallet' ),
+            'always'   => __( 'Always use available credit on renewals', 'relywp-store-credit-wallet' ),
+            'customer' => __( 'Let each customer choose per subscription', 'relywp-store-credit-wallet' ),
+        ),
         'voucher_amount_type'       => array(
             'custom' => __( 'Let customers enter their own amount', 'relywp-store-credit-wallet' ),
             'fixed'  => __( 'Offer fixed voucher amounts', 'relywp-store-credit-wallet' ),

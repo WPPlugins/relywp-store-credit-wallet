@@ -284,7 +284,8 @@
 		}
 
 		// Nothing left the gateway could charge to the balance.
-		if ( typeof settings.payable === 'number' && settings.payable <= 0 ) {
+		// (unless choosing a payment method for later, e.g. a free-trial subscription).
+		if ( typeof settings.payable === 'number' && settings.payable <= 0 && settings.allowZeroTotal !== true ) {
 			return false;
 		}
 

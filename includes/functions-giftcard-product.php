@@ -63,6 +63,15 @@ if ( did_action( 'woocommerce_loaded' ) ) {
  * @return array
  */
 function sscp_giftcard_product_type_selector( $types ) {
+	// On the product editor, offer the type only where its editor script loads
+	// (see sscp_giftcard_admin_assets()). Without it, choosing the type hides the
+	// price fields and saves a store credit product with no price. Elsewhere
+	// (product filters, the REST API, imports) the type is always known.
+	$screen = is_admin() && function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $screen && 'product' === $screen->post_type && 'post' === $screen->base && ! sscp_giftcard_editor_enabled() ) {
+		return $types;
+	}
+
 	$types[ sscp_giftcard_product_type() ] = __( 'Store credit / gift card', 'relywp-store-credit-wallet' );
 	return $types;
 }
@@ -1507,7 +1516,7 @@ function sscp_giftcard_process_order( $order_id ) {
 				continue;
 			}
 
-			$awarded[]     = array( 'type' => 'voucher', 'voucher_id' => (int) $voucher->id, 'amount' => $total );
+			$awarded[]     = array( 'type' => 'voucher', 'voucher_id' => (int) $voucher->id, 'amount' => $total, 'item_id' => $item_id );
 			$awarded_map[] = $item_id;
 			continue;
 		}
@@ -1556,6 +1565,7 @@ function sscp_giftcard_process_order( $order_id ) {
 				// more than the customer received.
 				'amount'     => isset( $result['awarded'] ) ? (float) $result['awarded'] : $total,
 				'user_id'    => $buyer_id,
+				'item_id'    => $item_id,
 			);
 			$awarded_map[] = $item_id;
 		} else {
@@ -1581,7 +1591,7 @@ function sscp_giftcard_process_order( $order_id ) {
 				continue;
 			}
 
-			$awarded[]     = array( 'type' => 'voucher', 'voucher_id' => (int) $voucher->id, 'amount' => $total );
+			$awarded[]     = array( 'type' => 'voucher', 'voucher_id' => (int) $voucher->id, 'amount' => $total, 'item_id' => $item_id );
 			$awarded_map[] = $item_id;
 		}
 	}
@@ -1618,6 +1628,7 @@ function sscp_giftcard_process_order( $order_id ) {
 // where the merchant marks the order complete after confirming payment.
 add_action( 'woocommerce_payment_complete', 'sscp_giftcard_process_order', 20, 1 );
 add_action( 'woocommerce_order_status_completed', 'sscp_giftcard_process_order', 20, 1 );
+add_action( 'sscp_order_payment_confirmed', 'sscp_giftcard_process_order', 20, 1 );
 
 /**
  * Reverse the awarded store credit if the order is cancelled, refunded or fails.
@@ -1666,12 +1677,15 @@ function sscp_giftcard_reverse_order( $order_id ) {
 		);
 
 		foreach ( $awarded as $entry ) {
+			// Partial refunds may already have taken some of this award back.
+			$left = round( ( isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0 ) - ( isset( $entry['reversed'] ) ? (float) $entry['reversed'] : 0.0 ), 4 );
+
 			if ( 'voucher' === $entry['type'] && ! empty( $entry['voucher_id'] ) ) {
 				// Cancelling only recovers the unspent remainder. Whatever the holder
 				// already spent is gone, so surface it instead of absorbing it - and
 				// when the voucher went to the buyer's own account, hold it as a
 				// clawback so it can still be recovered.
-				$spent = sscp_voucher_spent_amount( (int) $entry['voucher_id'], isset( $entry['amount'] ) ? (float) $entry['amount'] : 0 );
+				$spent = $left > 0.0001 ? sscp_voucher_spent_amount( (int) $entry['voucher_id'], $left ) : 0.0;
 				sscp_update_voucher_status( (int) $entry['voucher_id'], 'cancelled' );
 
 				if ( $spent > 0.0001 ) {
@@ -1684,10 +1698,10 @@ function sscp_giftcard_reverse_order( $order_id ) {
 						wp_strip_all_tags( sscp_format_credit( $spent ) )
 					) );
 				}
-			} elseif ( 'account' === $entry['type'] && ! empty( $entry['user_id'] ) && ! empty( $entry['amount'] ) ) {
+			} elseif ( 'account' === $entry['type'] && ! empty( $entry['user_id'] ) && $left > 0.0001 ) {
 				// Take back what the balance can cover and hold the rest as clawback
 				// debt, rather than clamping at zero and absorbing the difference.
-				sscp_reclaim_credit( (int) $entry['user_id'], (float) $entry['amount'], $note, $order );
+				sscp_reclaim_credit( (int) $entry['user_id'], $left, $note, $order );
 			}
 		}
 	}
@@ -1706,6 +1720,125 @@ function sscp_giftcard_reverse_order( $order_id ) {
 add_action( 'woocommerce_order_status_cancelled', 'sscp_giftcard_reverse_order', 20, 1 );
 add_action( 'woocommerce_order_status_refunded', 'sscp_giftcard_reverse_order', 20, 1 );
 add_action( 'woocommerce_order_status_failed', 'sscp_giftcard_reverse_order', 20, 1 );
+
+/**
+ * Take back the refunded share of store credit bought as a gift card after a
+ * partial refund.
+ *
+ * Mirrors sscp_topup_reverse_partial_refund(): each award is reduced to match how
+ * much of its line is still paid for, and the amount taken back is recorded on
+ * the award so it is never taken twice.
+ *
+ * @param int         $order_id Order ID.
+ * @param bool|string $resync   True to also give back credit when less of the
+ *                              order is now refunded (a refund was deleted).
+ *                              'detach' when the deleted refund was paid out:
+ *                              set the surplus aside instead. Default false.
+ */
+function sscp_giftcard_reverse_partial_refund( $order_id, $resync = false ) {
+	$order = wc_get_order( $order_id );
+	if ( ! $order || ! $order->get_meta( '_sscp_giftcard_awarded' ) || $order->get_meta( '_sscp_giftcard_reversed' ) ) {
+		return;
+	}
+
+	// Same lock as the full reversal, so the two can never overlap.
+	$lock_key = 'order_giftcard_reverse_' . $order->get_id();
+	$lock     = sscp_acquire_lock_guarded( $lock_key );
+	if ( false === $lock ) {
+		return;
+	}
+	$locked = ( 'locked' === $lock );
+
+	sscp_refresh_order_cache( $order->get_id() );
+	$order   = wc_get_order( $order->get_id() );
+	$awarded = $order ? $order->get_meta( '_sscp_giftcard_awarded' ) : null;
+
+	if ( ! $order || $order->get_meta( '_sscp_giftcard_reversed' ) || ! is_array( $awarded ) ) {
+		if ( $locked ) {
+			sscp_release_lock( $lock_key );
+		}
+		return;
+	}
+
+	$note = sprintf(
+		/* translators: %s: order number */
+		__( 'Store credit purchase reversed for a partial refund on order #%s', 'relywp-store-credit-wallet' ),
+		$order->get_order_number()
+	);
+
+	$is_giftcard_line = function ( $item ) {
+		return (bool) $item->get_meta( '_sscp_giftcard' );
+	};
+
+	$changed = false;
+	foreach ( $awarded as $i => $entry ) {
+		$amount = isset( $entry['amount'] ) ? (float) $entry['amount'] : 0.0;
+		if ( $amount <= 0 ) {
+			continue;
+		}
+
+		$item = sscp_resolve_award_item( $order, $entry, $is_giftcard_line );
+		if ( ! $item ) {
+			sscp_note_unmatched_credit_refund( $order );
+			$changed = true;
+			continue;
+		}
+
+		// Credit taken back for refunds that were paid out and then deleted is
+		// detached: it stays taken, but no remaining refund accounts for it.
+		$reversed = isset( $entry['reversed'] ) ? (float) $entry['reversed'] : 0.0;
+		$detached = isset( $entry['detached'] ) ? (float) $entry['detached'] : 0.0;
+		$due      = round( $amount * sscp_order_item_refunded_share( $order, $item ) + $detached - $reversed, 4 );
+		$portion  = array(
+			'delivery'   => isset( $entry['type'] ) ? $entry['type'] : 'account',
+			'user_id'    => isset( $entry['user_id'] ) ? (int) $entry['user_id'] : 0,
+			'voucher_id' => isset( $entry['voucher_id'] ) ? (int) $entry['voucher_id'] : 0,
+			'amount'     => $due,
+			'note'       => $note,
+		);
+
+		if ( 'detach' === $resync ) {
+			if ( $due < -0.0001 ) {
+				$awarded[ $i ]['detached'] = round( $detached - $due, 4 );
+				$changed                   = true;
+			}
+			continue;
+		}
+
+		if ( $resync && $due < -0.0001 ) {
+			$portion['amount'] = min( -$due, $reversed );
+			$back              = sscp_return_award_portion( $portion, $order );
+			if ( $back > 0 ) {
+				$awarded[ $i ]['reversed'] = round( $reversed - $back, 4 );
+				$changed                   = true;
+			}
+			continue;
+		}
+
+		if ( $due <= 0.0001 ) {
+			continue;
+		}
+
+		$done = sscp_reclaim_award_portion( $portion, $order );
+
+		if ( $done > 0 ) {
+			$awarded[ $i ]['reversed'] = round( $reversed + $done, 4 );
+			$changed                   = true;
+		}
+	}
+
+	if ( $changed ) {
+		$order->update_meta_data( '_sscp_giftcard_awarded', $awarded );
+		$order->save();
+	}
+
+	if ( $locked ) {
+		sscp_release_lock( $lock_key );
+	}
+}
+add_action( 'woocommerce_order_partially_refunded', 'sscp_giftcard_reverse_partial_refund', 20, 1 );
+add_action( 'sscp_refund_removed', 'sscp_giftcard_reverse_partial_refund', 20, 2 );
+add_action( 'sscp_paid_refund_removed', 'sscp_giftcard_reverse_partial_refund', 20, 2 );
 
 /**
  * Keep gift-card purchase lines out of the order-side cashback earning base.
@@ -1829,6 +1962,38 @@ function sscp_giftcard_editing_legacy_product() {
 }
 
 /**
+ * Whether the product being edited is already a store credit product, either
+ * of the dedicated type or a legacy one.
+ *
+ * @return bool
+ */
+function sscp_giftcard_editing_store_credit_product() {
+	global $post;
+
+	if ( ! $post instanceof WP_Post || 'product' !== $post->post_type || ! class_exists( 'WC_Product_Factory' ) ) {
+		return false;
+	}
+
+	return sscp_giftcard_product_type() === WC_Product_Factory::get_product_type( $post->ID )
+		|| sscp_giftcard_editing_legacy_product();
+}
+
+/**
+ * Whether the product editor offers the store credit type, its tab and panel.
+ *
+ * Stores that don't sell store credit products don't need them; a product that
+ * already is one keeps them, so it stays editable. The type selector, the tab,
+ * the panel and the editor script must all agree: WooCommerce only hides a
+ * show_if_{type} section for types its selector lists, so a tab added without
+ * the type would show on every product.
+ *
+ * @return bool
+ */
+function sscp_giftcard_editor_enabled() {
+	return sscp_giftcard_products_enabled() || sscp_giftcard_editing_store_credit_product();
+}
+
+/**
  * Add the "Store Credit" product-data tab and trim the others for the type.
  *
  * Store credit is virtual and single-line, so shipping, attributes and linked
@@ -1839,6 +2004,12 @@ function sscp_giftcard_editing_legacy_product() {
  * @return array
  */
 function sscp_giftcard_product_data_tab( $tabs ) {
+	// The type is not offered here (see sscp_giftcard_product_type_selector()),
+	// so WooCommerce would never hide a tab tied to it.
+	if ( ! sscp_giftcard_editor_enabled() ) {
+		return $tabs;
+	}
+
 	$type = sscp_giftcard_product_type();
 
 	$tabs['sscp_giftcard'] = array(
@@ -1875,6 +2046,10 @@ add_filter( 'woocommerce_product_data_tabs', 'sscp_giftcard_product_data_tab' );
  */
 function sscp_giftcard_product_data_panel() {
 	global $post;
+
+	if ( ! sscp_giftcard_editor_enabled() ) {
+		return;
+	}
 
 	$symbol     = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '';
 	$product_id = $post instanceof WP_Post ? (int) $post->ID : 0;
@@ -2371,6 +2546,12 @@ function sscp_giftcard_admin_assets( $hook ) {
 
 	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 	if ( ! $screen || 'product' !== $screen->post_type ) {
+		return;
+	}
+
+	// Stores that don't sell store credit products don't need the editor; a
+	// product that already is one still gets it, so it stays editable.
+	if ( ! sscp_giftcard_editor_enabled() ) {
 		return;
 	}
 
