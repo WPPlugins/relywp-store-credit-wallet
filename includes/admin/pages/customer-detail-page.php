@@ -431,7 +431,7 @@ function sscp_build_customer_detail_credit_rows( $logs ) {
 
 		$rows .= sprintf(
 			'<tr><td>%s</td><td><span class="sscp-credit-type">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s%s%s</td></tr>',
-			esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $log->created_at ) ),
+			sscp_admin_log_date_html( $log ),
 			esc_html( $type ),
 			$amount_h,
 			wp_kses_post( sscp_format_credit( $log->balance_after ) ),

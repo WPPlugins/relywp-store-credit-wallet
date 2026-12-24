@@ -2,9 +2,9 @@
 Contributors: elliotvs, relywp
 Tags: store credit, wallet, account credit, vouchers, cashback
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -20,7 +20,7 @@ A dedicated "Store Credit" page appears under My Account where customers can vie
 
 Admins get a clear settings area and tools to adjust balances, manage vouchers, refund to credit, and review a complete activity log.
 
-[youtube https://www.youtube.com/watch?v=JbT0KFVoZ48]
+[youtube https://www.youtube.com/watch?v=bZARkqw9erc]
 
 = Store Credit & Wallet - Free Features =
 
@@ -236,7 +236,7 @@ Yes - Freemius, operated by Freemius, Inc. It is the only external service this 
 
 = Do you provide support? =
 
-Yes. If you need any help setting up the Store Credit WooCommerce loyalty plugin, please feel free to <a href="https://wordpress.org/support/plugin/relywp-store-credit-wallet/#new-topic-0">get in touch</a> and we'll be happy to help!
+Yes. If you need any help setting up the Store Credit WooCommerce plugin, please feel free to <a href="https://wordpress.org/support/plugin/relywp-store-credit-wallet/#new-topic-0">get in touch</a> and we'll be happy to help!
 
 = How can I report issues/bugs with the plugin? =
 
@@ -257,6 +257,10 @@ Please report security bugs found in the source code of the RelyWP Store Credit 
 7. Reports & Analytics - credit issued, redeemed, and outstanding over time.
 
 == Changelog ==
+
+= Version 1.1.1 - 24th December 2026 =
+* Tweak: Design tweaks across the admin pages.
+* Tweak: Design tweaks to the customer's Store Credit page in My Account, including a tidier layout on phones.
 
 = Version 1.1.0 - 30th October 2026 =
 * New: (PRO) WooCommerce Subscriptions module, off by default. Customers can pay for subscriptions with their store credit balance, with each renewal charged automatically; store credit can be applied to renewals paid by another method, always or when the customer opts in; subscription products can add store credit on every payment ("credit memberships"); and customers can be emailed before a renewal their balance will not cover.

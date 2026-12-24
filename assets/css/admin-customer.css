@@ -151,7 +151,7 @@
 .sscp-customers-table .column-account,
 .sscp-customers-table .column-voucher,
 .sscp-customers-table .column-total {
-	width: 9%;
+	width: 11%;
 }
 
 .sscp-customers-table .column-stats {
@@ -500,6 +500,7 @@
 
 .sscp-table-wrap thead th,
 .sscp-customer-detail .sscp-expiring-wrap thead th {
+	white-space: nowrap;
 	background: #f1f5f9;
 	color: #475467;
 	font-size: 12px;
@@ -529,6 +530,7 @@
 .sscp-credit-type {
 	display: inline-flex;
 	align-items: center;
+	white-space: nowrap;
 	padding: 3px 10px;
 	border-radius: 999px;
 	font-size: 11px;
@@ -746,4 +748,28 @@
 	display: inline-block !important;
 	line-height: 1 !important;
 	vertical-align: middle !important;
+}
+
+/* Keep each sortable header and its sort arrows on one line; a header that is
+   still too long for its column is cut with an ellipsis rather than wrapping. */
+.sscp-customers-table thead th,
+.sscp-customers-table tfoot th {
+	white-space: nowrap;
+}
+
+.sscp-customers-table th.sortable a,
+.sscp-customers-table th.sorted a {
+	display: flex;
+	align-items: center;
+}
+
+.sscp-customers-table th.sortable a > span:first-child,
+.sscp-customers-table th.sorted a > span:first-child {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+}
+
+.sscp-customers-table th .sorting-indicators {
+	flex: 0 0 auto;
 }

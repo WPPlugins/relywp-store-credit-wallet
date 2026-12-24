@@ -408,9 +408,18 @@ function sscp_settings_page() {
             continue;
         }
         ?>
-								<span class="sscp-tabs-group-label"><?php 
-        echo esc_html( $sscp_group['label'] );
-        ?></span>
+								<?php 
+        // An unlabelled group gets no label element, or its margins would leave a gap above its tabs.
+        ?>
+								<?php 
+        if ( '' !== $sscp_group['label'] ) {
+            ?>
+									<span class="sscp-tabs-group-label"><?php 
+            echo esc_html( $sscp_group['label'] );
+            ?></span>
+								<?php 
+        }
+        ?>
 								<?php 
         foreach ( $sscp_group['tabs'] as $sscp_tab_key => $sscp_tab ) {
             ?>
@@ -559,7 +568,6 @@ function sscp_settings_page() {
     ?>
 								</div>
 							</div>
-							<br/>
 							<p class="sscp-save-actions">
 								<input type="hidden" name="sscp_form_end" value="1" />
 								<input type="submit" class="button button-primary button-hero sscp-save-btn" value="<?php 
@@ -577,61 +585,13 @@ function sscp_settings_page() {
     ?>
 				<div class="sscp-settings-sidebar">
 					<div class="sscp-pro-sidebar">
-						<h3>🚀 <?php 
+						<div class="sscp-pro-sidebar-header">
+							<h3>🚀 <?php 
     esc_html_e( 'Upgrade to PRO', 'relywp-store-credit-wallet' );
     ?></h3>
-						<p><?php 
+							<p><?php 
     esc_html_e( 'Unlock powerful premium features to take your store credit program to the next level!', 'relywp-store-credit-wallet' );
     ?></p>
-
-						<a href="https://relywp.com/plugins/simple-store-credit-woocommerce/#pricing" target="_blank" rel="noopener" class="button button-primary button-hero sscp-upgrade-btn">
-							<?php 
-    esc_html_e( 'Start Free 7 Day Trial', 'relywp-store-credit-wallet' );
-    ?>
-						</a>
-
-						<div class="sscp-pro-features">
-							<h4><?php 
-    esc_html_e( 'Premium Features:', 'relywp-store-credit-wallet' );
-    ?></h4>
-							<ul>
-								<li>✅ <?php 
-    esc_html_e( 'Cashback on Purchases', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'Conditional Earning Rules', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'Credit Expiry & Reminders', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'Credit Top-up Discounts', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'Gifting Store Credit', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'WooCommerce Subscriptions Support', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li><strong><?php 
-    esc_html_e( 'Bulk Credit Tools', 'relywp-store-credit-wallet' );
-    ?>:</strong></li>
-								<li>✅ <?php 
-    esc_html_e( 'Add or Remove Credit in Bulk', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'Import Credit Balances', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li><strong><?php 
-    esc_html_e( 'Other Features', 'relywp-store-credit-wallet' );
-    ?>:</strong></li>
-								<li>✅ <?php 
-    esc_html_e( 'Priority Support', 'relywp-store-credit-wallet' );
-    ?></li>
-								<li>✅ <?php 
-    esc_html_e( 'All Features & Updates', 'relywp-store-credit-wallet' );
-    ?></li>
-							</ul>
 						</div>
 
 						<div class="sscp-pro-pricing">
@@ -645,24 +605,19 @@ function sscp_settings_page() {
 							<p class="sscp-price-note"><?php 
     esc_html_e( 'Lifetime license also available!', 'relywp-store-credit-wallet' );
     ?></p>
-						</div>
-
-						<?php 
+							<?php 
     $sscp_promo = sscp_pro_promo_text();
     ?>
-						<?php 
+							<?php 
     if ( '' !== $sscp_promo ) {
         ?>
-							<div class="sscp-discount sscp-text-center sscp-mt--10">
-								<p class="sscp-price-note" style="font-size: 20px; color: #ffe058; font-weight: bold;"><?php 
+								<p class="sscp-pro-promo"><?php 
         echo esc_html( $sscp_promo );
         ?></p>
-							</div>
-						<?php 
+							<?php 
     }
     ?>
-
-						<br/>
+						</div>
 
 						<a href="https://relywp.com/plugins/simple-store-credit-woocommerce/#pricing" target="_blank" rel="noopener" class="button button-primary button-hero sscp-upgrade-btn">
 							<?php 
@@ -671,9 +626,57 @@ function sscp_settings_page() {
 						</a>
 
 						<div class="sscp-guarantee">
-							<p><span class="dashicons dashicons-shield"></span> <?php 
+							<p><span class="dashicons dashicons-shield" aria-hidden="true"></span> <?php 
     esc_html_e( 'Free Trial + 14-day money-back guarantee!', 'relywp-store-credit-wallet' );
     ?></p>
+						</div>
+
+						<div class="sscp-pro-features">
+							<h4><?php 
+    esc_html_e( 'Premium Features', 'relywp-store-credit-wallet' );
+    ?></h4>
+							<ul>
+								<li><?php 
+    esc_html_e( 'Cashback on Purchases', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'Conditional Earning Rules', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'Credit Expiry & Reminders', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'Credit Top-up Discounts', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'Gifting Store Credit', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'WooCommerce Subscriptions Support', 'relywp-store-credit-wallet' );
+    ?></li>
+							</ul>
+							<h4><?php 
+    esc_html_e( 'Bulk Credit Tools', 'relywp-store-credit-wallet' );
+    ?></h4>
+							<ul>
+								<li><?php 
+    esc_html_e( 'Add or Remove Credit in Bulk', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'Import Credit Balances', 'relywp-store-credit-wallet' );
+    ?></li>
+							</ul>
+							<h4><?php 
+    esc_html_e( 'Other Features', 'relywp-store-credit-wallet' );
+    ?></h4>
+							<ul>
+								<li><?php 
+    esc_html_e( 'Priority Support', 'relywp-store-credit-wallet' );
+    ?></li>
+								<li><?php 
+    esc_html_e( 'All Features & Updates', 'relywp-store-credit-wallet' );
+    ?></li>
+							</ul>
 						</div>
 					</div>
 				</div>

@@ -6,7 +6,7 @@
  * Plugin URI: https://relywp.com/plugins/simple-store-credit-woocommerce/
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Elliot Sowersby, RelyWP
  * Author URI: https://relywp.com/
  * Text Domain: relywp-store-credit-wallet
@@ -15,14 +15,14 @@
  * Requires Plugins: woocommerce
  *
  * WC requires at least: 3.7
- * WC tested up to: 11.1
+ * WC tested up to: 11.4
  *
  */
 if ( !defined( 'ABSPATH' ) ) {
     exit;
 }
 // Define constants.
-define( 'SSCP_VERSION', '1.1.0' );
+define( 'SSCP_VERSION', '1.1.1' );
 define( 'SSCP_PLUGIN_FILE', __FILE__ );
 define( 'SSCP_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SSCP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

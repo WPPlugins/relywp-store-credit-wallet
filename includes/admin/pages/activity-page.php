@@ -103,7 +103,7 @@ class SSCP_Activity_List_Table extends WP_List_Table {
 	 * @return string
 	 */
 	protected function column_created( $item ) {
-		return esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item->created_at ) );
+		return sscp_admin_log_date_html( $item );
 	}
 
 	/**
@@ -569,6 +569,22 @@ function sscp_admin_log_links_html( $log ) {
 	}
 
 	return '<span class="sscp-log-links">' . implode( '<br />', $links ) . '</span>';
+}
+
+/**
+ * When a log row was recorded: the date, with the time on its own line.
+ *
+ * Splitting them keeps a narrow date column from wrapping mid-time.
+ *
+ * @param object $log Log row.
+ * @return string Escaped HTML.
+ */
+function sscp_admin_log_date_html( $log ) {
+	return sprintf(
+		'<span class="sscp-log-date">%1$s</span><span class="sscp-log-time">%2$s</span>',
+		esc_html( mysql2date( get_option( 'date_format' ), $log->created_at ) ),
+		esc_html( mysql2date( get_option( 'time_format' ), $log->created_at ) )
+	);
 }
 
 /**

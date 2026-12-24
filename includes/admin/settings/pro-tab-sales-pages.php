@@ -56,7 +56,7 @@ function sscp_pro_sales_page_cta() {
 				<?php echo esc_html( sscp_pro_promo_text() ); ?>
 			</p>
 		</div>
-		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" class="button button-primary button-hero">
+		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" class="button button-primary button-hero sscp-upgrade-btn">
 			<?php esc_html_e( 'Start Free 7 Day Trial', 'relywp-store-credit-wallet' ); ?>
 		</a>
 	</div>

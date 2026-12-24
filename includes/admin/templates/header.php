@@ -164,6 +164,22 @@ esc_html_e( 'Docs', 'relywp-store-credit-wallet' );
 esc_html_e( 'Support', 'relywp-store-credit-wallet' );
 ?></span>
 						</a>
+
+						<a href="https://relywp.com/?utm_campaign=store-credit-plugin&utm_source=plugin-settings&utm_medium=header"
+							class="sscp-relywp-logo-link"
+							target="_blank"
+							rel="noopener noreferrer"
+							title="<?php 
+esc_attr_e( 'Developed by RelyWP', 'relywp-store-credit-wallet' );
+?>">
+							<img src="<?php 
+echo esc_url( SSCP_PLUGIN_URL . 'assets/images/relywp.png' );
+?>"
+								alt="<?php 
+esc_attr_e( 'RelyWP', 'relywp-store-credit-wallet' );
+?>"
+								class="sscp-relywp-logo" />
+						</a>
 					</div><!-- /.sscp-action-links -->
 				</div><!-- /.sscp-header-tools -->
 			</div>

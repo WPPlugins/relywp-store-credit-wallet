@@ -391,6 +391,139 @@
 	}
 }
 
+/* Credit Redemption tab: the numbered "ways customers can redeem" list. */
+.sscp-redeem-ways {
+	counter-reset: sscp-redeem-way;
+}
+
+.sscp-redeem-way {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+	padding: 20px 0;
+	border-top: 1px solid #f1ede4;
+	counter-increment: sscp-redeem-way;
+}
+
+.sscp-settings-section-header + .sscp-redeem-way {
+	padding-top: 4px;
+	border-top: 0;
+}
+
+.sscp-redeem-way:last-child {
+	padding-bottom: 4px;
+}
+
+.sscp-redeem-way-number {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #b8860b 0%, #8a6209 100%);
+	box-shadow: 0 4px 10px rgba(184, 134, 11, 0.22);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.sscp-redeem-way-number::before {
+	content: counter(sscp-redeem-way);
+}
+
+.sscp-redeem-way-body {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding-top: 3px;
+}
+
+.sscp-redeem-way-header {
+	margin-bottom: 14px;
+}
+
+.sscp-settings-wrap .sscp-redeem-way-header h4 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 4px;
+	color: #1c1a16;
+	font-size: 14.5px;
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.sscp-settings-wrap .sscp-redeem-way-header p {
+	max-width: 1000px;
+	margin: 0;
+	color: #6f6a60;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.sscp-redeem-way-scope {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: #f1efe9;
+	color: #6f6a60;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.sscp-redeem-way-body > p:last-child,
+.sscp-redeem-way-body .sscp-toggle-extra-settings > p:last-child {
+	margin-bottom: 0;
+}
+
+.sscp-redeem-way-body .sscp-toggle-extra-settings {
+	margin-bottom: 0;
+}
+
+.sscp-redeem-way-action {
+	margin: 0;
+}
+
+.sscp-settings-wrap .sscp-redeem-way-action a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: #8a6209;
+	font-size: 13.5px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.sscp-settings-wrap .sscp-redeem-way-action a:hover,
+.sscp-settings-wrap .sscp-redeem-way-action a:focus {
+	color: #b8860b;
+}
+
+.sscp-redeem-way-action .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	transition: transform 0.15s ease;
+}
+
+.sscp-redeem-way-action a:hover .dashicons {
+	transform: translateX(2px);
+}
+
+@media (max-width: 782px) {
+
+	.sscp-redeem-way {
+		gap: 12px;
+	}
+}
+
 /* Points Delay tab */
 .sscp-points-delay-settings {
 	max-width: 920px;
@@ -809,45 +942,53 @@
 
 /* ── PRO Feature Sales Pages ──────────────────────────────────────────────── */
 
-.sscp-pro-sales-page {
-	max-width: 820px;
-}
+/*
+ * The page has no wrapper chrome of its own, so the hero sits flush with the top
+ * of the tab and the cards line up with the save bar, as on every other tab.
+ */
 
 /* Hero banner */
 .sscp-pro-sales-hero {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	gap: 18px;
 	background: linear-gradient(135deg, #b8860b 0%, #8a6209 100%);
 	color: #fff;
 	border-radius: 12px;
-	padding: 28px 24px;
-	margin-top: 27px;
-	margin-bottom: 25px;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+	padding: 24px;
+	margin: 0 0 14px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, 0.04), 0 4px 14px rgba(28, 26, 22, 0.04);
 }
 
 .sscp-pro-sales-hero-icon {
-	font-size: 48px;
+	display: grid;
+	place-items: center;
+	width: 60px;
+	height: 60px;
+	background: rgba(255, 255, 255, 0.16);
+	border-radius: 14px;
+	font-size: 30px;
 	line-height: 1;
 	flex-shrink: 0;
-	margin-top: 2px;
 }
 
-.sscp-pro-sales-hero-content h2 {
-	color: #fff;
-	margin: 0 0 10px;
-	font-size: 22px;
+.sscp-pro-sales-page .sscp-pro-sales-hero-content h2 {
 	display: flex;
 	align-items: center;
-	gap: 10px;
 	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0 0 6px;
+	color: #fff;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.3;
 }
 
-.sscp-pro-sales-hero-content p {
+.sscp-pro-sales-page .sscp-pro-sales-hero-content p {
+	max-width: 720px;
 	margin: 0;
+	color: rgba(255, 255, 255, 0.92);
 	font-size: 14px;
-	opacity: 0.92;
 	line-height: 1.6;
 }
 
@@ -868,8 +1009,8 @@
 .sscp-pro-sales-features {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 12px;
-	margin-bottom: 24px;
+	gap: 14px;
+	margin-bottom: 14px;
 }
 
 .sscp-pro-sales-feature {
@@ -879,8 +1020,8 @@
 	background: #fff;
 	border: 1px solid #e9e4d9;
 	border-radius: 12px;
-	padding: 14px 16px;
-	box-shadow: 0 1px 2px rgba(28, 26, 22, .04), 0 4px 14px rgba(28, 26, 22, .04);
+	padding: 16px 18px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, 0.04), 0 4px 14px rgba(28, 26, 22, 0.04);
 }
 
 .sscp-pro-sales-feature .dashicons {
@@ -898,14 +1039,15 @@
 
 .sscp-pro-sales-feature strong {
 	display: block;
-	font-size: 13.5px;
-	margin-bottom: 4px;
+	font-size: 14px;
+	line-height: 1.4;
+	margin-bottom: 2px;
 	color: #1c1a16;
 }
 
-.sscp-pro-sales-feature p {
+.sscp-pro-sales-page .sscp-pro-sales-feature p {
 	margin: 0;
-	font-size: 12.5px;
+	font-size: 13px;
 	color: #6f6a60;
 	line-height: 1.55;
 }
@@ -948,10 +1090,11 @@
 	display: flex;
 	align-items: center;
 	gap: 20px;
-	background: #fffaf0;
-	border: 1px solid #f0e2bb;
+	background: #fff;
+	border: 1px solid #e9e4d9;
 	border-radius: 12px;
-	padding: 18px 22px;
+	padding: 18px 20px;
+	box-shadow: 0 1px 2px rgba(28, 26, 22, 0.04), 0 4px 14px rgba(28, 26, 22, 0.04);
 }
 
 .sscp-pro-sales-cta-text {
@@ -960,33 +1103,39 @@
 
 .sscp-pro-sales-cta-text strong {
 	display: block;
-	font-size: 14px;
+	font-size: 15px;
+	line-height: 1.4;
 	color: #1c1a16;
-	margin-bottom: 4px;
+	margin-bottom: 2px;
 }
 
-.sscp-pro-sales-cta-text p {
+.sscp-pro-sales-page .sscp-pro-sales-cta-text p {
 	margin: 0;
-	font-size: 12.5px;
+	font-size: 13px;
+	line-height: 1.55;
 	color: #6f6a60;
 }
 
-.sscp-pro-sales-cta .button-hero {
+/* The button is the shared green upgrade button; here it sizes to its label. */
+.sscp-pro-sales-cta .sscp-upgrade-btn {
+	width: auto;
 	white-space: nowrap;
 	flex-shrink: 0;
-	background: #57b62c;
-	border-color: #3b781f;
-	color: #fff;
-	text-decoration: none;
 }
 
-.sscp-pro-sales-cta .button-hero:hover,
-.sscp-pro-sales-cta .button-hero:focus {
-	background: #72c84b;
-	border-color: #3b781f;
-	color: #fff;
-	transform: translateY(-1px);
-	box-shadow: 0 4px 12px rgba(59, 120, 31, 0.3);
+@media (max-width: 782px) {
+	.sscp-pro-sales-features {
+		grid-template-columns: 1fr;
+	}
+
+	.sscp-pro-sales-cta {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.sscp-pro-sales-cta .sscp-upgrade-btn {
+		width: 100%;
+	}
 }
 
 .sscp-premium-overlay {
@@ -1347,6 +1496,14 @@
     margin-bottom: 10px;
     font-size: 15px;
     transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+/* Core gives selects a tall line-height; match the 40px text inputs and leave
+   room on the right for the arrow. */
+.sscp-settings-wrap select:not([multiple]) {
+	min-height: 40px;
+	padding: 7px 32px 7px 12px;
+	line-height: 1.5;
 }
 
 .sscp-settings-wrap input[type="text"]:focus,
@@ -1767,7 +1924,9 @@
 }
 
 .sscp-shortcode-list {
-	margin: 16px 0 24px;
+	/* The sub-tab nav above already leaves 18px, and the card supplies the
+	   bottom padding. */
+	margin: 0;
 	padding: 18px 20px;
 	background: #fff;
 	border: 1px solid #e3ded2;
@@ -1998,11 +2157,6 @@
 	margin-top: 20px;
 }
 
-.nav-tab {
-  padding: 5px 12px;
-  font-size: 17px;
-}
-
 .sscp-settings-tab li {
 	list-style: disc;
 	margin-left: 10px;
@@ -2100,19 +2254,14 @@
 }
 
 .sscp-tabs-sidebar {
-	position: sticky;
-	top: 32px;
 	align-self: start;
-	/* Sticky makes the sidebar its own stacking context; lift it so the settings
-	   search results can overlap the tab content beside it. */
-	z-index: 30;
 }
 
 .sscp-vertical-tabs {
 	margin-top: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 4px;
 	background: #ffffff;
 	border: 1px solid #e3ded2;
 	border-radius: 12px;
@@ -2122,7 +2271,7 @@
 
 /* Small non-interactive heading above each group of tabs */
 .sscp-vertical-tabs .sscp-tabs-group-label {
-	margin: 12px 12px 0;
+	margin: 14px 12px 4px;
 	font-size: 11px;
 	font-weight: 700;
 	letter-spacing: 0.08em;
@@ -2140,13 +2289,15 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 9px 12px;
+	padding: 8px 12px;
 	margin-left: 0;
 	border: 0 !important;
 	background: transparent !important;
 	color: #1c1a16;
 	border-radius: 9px;
+	font-size: 14px;
 	font-weight: 600;
+	line-height: 1.45;
 	box-shadow: none !important;
 	white-space: normal !important;
 }
@@ -2222,37 +2373,56 @@
 /* Premium Sidebar */
 .sscp-pro-sidebar {
 	background: linear-gradient(135deg, #3d3d3d 0%, #171717 100%);
-	color: white;
+	color: #fff;
 	margin-top: 0;
-	padding: 25px;
+	padding: 24px;
 	border-radius: 12px;
-	box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
 	position: sticky;
 	top: 32px;
 }
 
-.sscp-pro-sidebar h3 {
-	margin-top: 0;
-	color: white;
-	font-size: 18px;
+.sscp-pro-sidebar-header {
+	margin-bottom: 18px;
 	text-align: center;
 }
 
+.sscp-pro-sidebar h3 {
+	margin: 0 0 6px;
+	color: #fff;
+	font-size: 19px;
+	line-height: 1.3;
+}
+
 .sscp-pro-sidebar p {
-	color: rgba(255,255,255,0.9);
+	color: rgba(255, 255, 255, 0.9);
 	line-height: 1.5;
 }
 
+.sscp-pro-sidebar-header p {
+	margin: 0;
+	color: rgba(255, 255, 255, 0.75);
+	font-size: 13px;
+}
+
+/* Feature list: sits under the price and button, split into labelled groups. */
 .sscp-pro-features {
-	margin: 20px 0;
+	margin-top: 20px;
+	padding-top: 18px;
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .sscp-pro-features h4 {
-	color: white;
-	margin-bottom: 10px;
-	font-size: 14px;
+	margin: 16px 0 6px;
+	color: rgba(255, 255, 255, 0.55);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	letter-spacing: 0.5px;
+}
+
+.sscp-pro-features h4:first-child {
+	margin-top: 0;
 }
 
 .sscp-pro-features ul {
@@ -2262,35 +2432,50 @@
 }
 
 .sscp-pro-features li {
-	color: rgba(255,255,255,0.95);
-	padding: 2.5px 0;
+	position: relative;
+	margin: 0;
+	padding: 3px 0 3px 26px;
+	color: rgba(255, 255, 255, 0.95);
 	font-size: 13px;
+	line-height: 1.5;
+}
+
+.sscp-pro-features li::before {
+	content: "\f147";
+	position: absolute;
+	top: 3px;
+	left: 0;
+	color: #7ed957;
+	font-family: dashicons;
+	font-size: 20px;
+	line-height: 1;
 }
 
 .sscp-pro-pricing {
 	text-align: center;
-	margin: 25px 0;
-	padding: 20px;
-	background: rgba(255,255,255,0.1);
-	border-radius: 8px;
-	backdrop-filter: blur(10px);
+	margin: 0 0 14px;
+	padding: 16px;
+	background: rgba(255, 255, 255, 0.08);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 10px;
 }
 
 .sscp-price {
 	display: flex;
 	align-items: baseline;
 	justify-content: center;
-	margin-bottom: 5px;
+	margin-bottom: 2px;
 }
 
 .sscp-currency {
 	font-size: 18px;
-	font-weight: bold;
+	font-weight: 700;
 }
 
 .sscp-amount {
 	font-size: 36px;
-	font-weight: bold;
+	font-weight: 700;
+	line-height: 1.1;
 	margin: 0 2px;
 }
 
@@ -2300,9 +2485,22 @@
 }
 
 .sscp-price-note {
-	font-size: 11px;
-	opacity: 0.8;
+	font-size: 12px;
+	opacity: 0.7;
 	margin: 0;
+}
+
+/* Current promotion, shown as a coupon-style chip inside the price box. */
+.sscp-pro-sidebar .sscp-pro-promo {
+	margin: 12px 0 0;
+	padding: 8px 10px;
+	background: rgba(255, 224, 88, 0.1);
+	border: 1px dashed rgba(255, 224, 88, 0.45);
+	border-radius: 8px;
+	color: #ffe058;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
 }
 
 .sscp-upgrade-btn {
@@ -2329,12 +2527,12 @@
 
 .sscp-guarantee {
 	text-align: center;
-	margin-top: 15px;
+	margin-top: 12px;
 }
 
 .sscp-guarantee p {
-	font-size: 11px;
-	opacity: 0.8;
+	font-size: 12px;
+	opacity: 0.7;
 	margin: 0;
 	display: flex;
 	align-items: center;
@@ -2343,16 +2541,23 @@
 }
 
 .sscp-guarantee .dashicons {
-    margin-top: 2px;
-	font-size: 18px;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
 }
 
 /* Save button: larger and modern */
+/* Gap above the save bar. It collapses with the last card's own 18px margin,
+   so tabs that end in a card or in something else (a grid) match. */
+#sscp-settings-tabs {
+	margin-bottom: 18px;
+}
+
 .sscp-save-actions {
 	position: sticky;
 	bottom: 0;
 	z-index: 20;
-	margin-top: 14px;
+	margin-top: 0;
 	padding: 12px 18px;
 	text-align: left;
 	background: #ffffff;
@@ -2654,7 +2859,6 @@
 	.sscp-settings-two-col {
 		grid-template-columns: 1fr;
 	}
-	.sscp-tabs-sidebar { position: static; }
 	.sscp-vertical-tabs {
 		flex-direction: row;
 		flex-wrap: wrap;
@@ -3232,10 +3436,22 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-default-currency-rate .description { margin-left: 4px; white-space: nowrap; }
 
+/* Same colour and size as the field help text, so every note reads alike
+   (the old #9b9b9b failed contrast on the tinted option boxes). */
 #sscp-settings-tabs p.description {
 	margin: 0;
-	color: #9b9b9b;
-	font-size: 12px;
+	color: #6f6a60;
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+/* An intro line at the top of an options box, e.g. "Choose which cards appear". */
+#sscp-settings-tabs .sscp-toggle-extra-settings > p.description:first-child {
+	margin-bottom: 12px;
+}
+
+#sscp-settings-tabs .sscp-shortcode-attrs + p.description {
+	margin-top: 14px;
 }
 
 /* Enforce compact widths inside inline rows overriding global 500px */
@@ -3484,11 +3700,10 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-amount-positive{color:#1a7f37;font-weight:600}
 .sscp-amount-negative{color:#b91c1c;font-weight:600}
 .sscp-delete-link .dashicons,.sscp-remove-rule .dashicons{color:#b91c1c}
-.sscp-pro-modules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}
+.sscp-pro-modules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px}
 .sscp-pro-module-card{background:#fff;border:1px solid #e3ded2;border-radius:12px;padding:20px;text-align:center;box-shadow:0 1px 2px rgba(28,26,22,.04), 0 4px 14px rgba(28,26,22,.04)}
 .sscp-pro-module-card .dashicons{font-size:32px;width:32px;height:32px;color:#b8860b}
 .sscp-pro-module-card h4{margin:12px 0 6px;color:#1c1a16;font-weight:700}
-.sscp-pro-sales-page{background:linear-gradient(135deg,#fffbeb 0%,#fff7ed 100%);border:1px solid #fde68a;border-radius:10px;padding:28px}
 .sscp-pro-sales-header{display:flex;align-items:center;gap:12px}
 .sscp-pro-sales-header h3{margin:0}
 .sscp-pro-badge-large{background:linear-gradient(135deg,#b8860b,#8a6209);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;letter-spacing:.5px}
@@ -4072,8 +4287,27 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 .sscp-mc-summary-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9c968a;margin-bottom:4px}
 .sscp-mc-summary-value{display:block;font-size:18px;font-weight:700;color:#1c1a16}
 .sscp-mc-table{margin-top:8px}
+
+/* Rates table: rounded and tinted like the rest of the settings cards. */
+.sscp-settings-wrap .sscp-mc-table.widefat {
+	overflow: hidden;
+	border: 1px solid #e3ded2;
+	border-radius: 10px;
+	border-collapse: separate;
+	border-spacing: 0;
+	box-shadow: none;
+}
+
+.sscp-settings-wrap .sscp-mc-table.widefat thead th {
+	border-bottom: 1px solid #e3ded2;
+	background: #faf8f3;
+	color: #6f6a60;
+	font-size: 12px;
+	font-weight: 700;
+}
+
 .sscp-mc-table th,.sscp-mc-table td{vertical-align:middle}
-.sscp-mc-row-active{background:#f0f6ff !important}
+.sscp-mc-row-active{background:#fffaf0 !important}
 .sscp-mc-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:10px;margin-right:4px}
 .sscp-mc-badge--base{background:#e2e4e7;color:#1d2327}
 .sscp-mc-badge--active{background:#1a7f37;color:#fff}
@@ -4193,7 +4427,9 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 }
 .sscp-email-tag-list code {
 	flex-shrink: 0;
-	min-width: 92px;
+	/* Wide enough for the longest tag, so the descriptions line up. */
+	min-width: 158px;
+	box-sizing: border-box;
 	text-align: center;
 	background: #fff;
 	border: 1px solid #f0e2bb;
@@ -4724,6 +4960,8 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	min-width: 280px;
 	width: 480px;
 	max-width: 100%;
+	/* Drop the generic field margins so the Copy button centres on the field. */
+	margin: 0;
 	background: #f6f7f7;
 }
 
@@ -4920,6 +5158,51 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 
 .sscp-activity-filters input[type="date"] {
 	line-height: 1.6;
+}
+
+/* Same compact height as the list-table controls and search box beside them,
+   so the whole toolbar sits on one line. */
+.sscp-activity-filters select,
+.sscp-activity-filters input[type="date"],
+.sscp-activity-filters .button {
+	height: 32px;
+	min-height: 32px;
+	margin: 0;
+}
+
+.sscp-activity-filters select,
+.sscp-activity-filters .button {
+	line-height: 30px;
+}
+
+.sscp-admin-page .sscp-activity-filters .select2-container .select2-selection--single {
+	height: 32px;
+}
+
+.sscp-admin-page .sscp-activity-filters .select2-container .select2-selection--single .select2-selection__rendered {
+	line-height: 30px;
+}
+
+.sscp-admin-page .sscp-activity-filters .select2-container .select2-selection--single .select2-selection__arrow {
+	height: 30px;
+}
+
+.sscp-activity-filter-form .search-box {
+	margin: 0;
+}
+
+/* Log dates: the date, with the time underneath in a lighter tone. */
+.sscp-log-date {
+	display: block;
+	white-space: nowrap;
+}
+
+.sscp-log-time {
+	display: block;
+	margin-top: 1px;
+	color: #787c82;
+	font-size: 12px;
+	white-space: nowrap;
 }
 
 /* Activity log: customer filter, linked order / voucher, who made a change */
@@ -5285,4 +5568,91 @@ label:has(.sscp-toggle-switch) { width: fit-content; }
 	.sscp-wizard-launch-arrow {
 		transition: none;
 	}
+}
+/* -------------------------------------------------------------------------
+ * Plugin list and detail pages (Customers, Vouchers, Activity, Reports,
+ * Customer Overview, Add/Bulk Credit): use the gold brand on buttons and
+ * radios, as the header and Settings do, instead of the admin colour scheme.
+ * ---------------------------------------------------------------------- */
+.wp-core-ui .sscp-admin-page .button-primary {
+	border-color: #8a6209;
+	background: linear-gradient(135deg, #b8860b 0%, #8a6209 100%);
+	color: #fff;
+	text-shadow: none;
+}
+
+.wp-core-ui .sscp-admin-page .button-primary:hover,
+.wp-core-ui .sscp-admin-page .button-primary:focus {
+	border-color: #7a5608;
+	background: linear-gradient(135deg, #a8790a 0%, #7a5608 100%);
+	color: #fff;
+}
+
+.wp-core-ui .sscp-admin-page .button-primary:focus {
+	box-shadow: 0 0 0 1px #fff, 0 0 0 3px #b8860b;
+}
+
+.wp-core-ui .sscp-admin-page .button:not(.button-primary):not(.button-link) {
+	border-color: #ddd7c7;
+	background: #fff;
+	color: #1c1a16;
+}
+
+.wp-core-ui .sscp-admin-page .button:not(.button-primary):not(.button-link):hover {
+	border-color: #b8860b;
+	background: #fffaf0;
+	color: #8a6209;
+}
+
+.wp-core-ui .sscp-admin-page .button:not(.button-primary):not(.button-link):focus {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 1px #b8860b;
+	color: #8a6209;
+}
+
+/* Newer WordPress fills a checked radio with the accent colour and puts a white
+   dot on top; older versions use a coloured dot on white. Fill it gold with a
+   white dot, which reads correctly on both. */
+.sscp-admin-page input[type="radio"]:checked,
+.wrap.sscp-settings-wrap input[type="radio"]:checked {
+	border-color: #b8860b;
+	background-color: #b8860b;
+}
+
+.sscp-admin-page input[type="radio"]:checked::before,
+.wrap.sscp-settings-wrap input[type="radio"]:checked::before {
+	background-color: #fff;
+}
+
+.sscp-admin-page input[type="radio"]:focus,
+.sscp-admin-page input[type="checkbox"]:focus {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 1px #b8860b;
+}
+
+/* Add/Bulk Credit: the customer picker and selects match the text fields. */
+.sscp-admin-page .sscp-voucher-create .sscp-field select,
+.sscp-admin-page .sscp-voucher-create .sscp-field .select2-container .select2-selection--single {
+	height: 40px;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+}
+
+.sscp-admin-page .sscp-voucher-create .sscp-field select {
+	padding: 0 32px 0 12px;
+}
+
+.sscp-admin-page .sscp-voucher-create .sscp-field .select2-container .select2-selection--single .select2-selection__rendered {
+	padding-left: 12px;
+	line-height: 38px;
+}
+
+.sscp-admin-page .sscp-voucher-create .sscp-field .select2-container .select2-selection--single .select2-selection__arrow {
+	height: 38px;
+}
+
+.sscp-admin-page .sscp-voucher-create .sscp-field .select2-container--focus .select2-selection--single,
+.sscp-admin-page .sscp-voucher-create .sscp-field .select2-container--open .select2-selection--single {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 1px #b8860b;
 }

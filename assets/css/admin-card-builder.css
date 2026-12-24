@@ -58,6 +58,29 @@
 	font-size: 13px;
 }
 
+/* Labels here are block-level already, so the image field's line break would
+   push its input below the fields beside it. */
+.sscp-card-builder-controls .sscp-field-image > br {
+	display: none;
+}
+
+.sscp-card-builder-controls .sscp-image-controls {
+	margin-top: 2px;
+}
+
+.sscp-card-builder-controls .sscp-image-controls input.sscp-image-url {
+	flex-basis: 100%;
+}
+
+.sscp-card-builder-controls .sscp-image-clear.button-link {
+	color: #8a6209;
+}
+
+.sscp-card-builder-controls .sscp-image-clear.button-link:hover,
+.sscp-card-builder-controls .sscp-image-clear.button-link:focus {
+	color: #b8860b;
+}
+
 .sscp-card-builder-controls select,
 .sscp-card-builder-controls input[type="text"] {
 	max-width: 100%;
@@ -75,8 +98,8 @@
 .sscp-card-preview-sticky {
 	position: sticky;
 	top: 40px;
-	background: #f6f7f9;
-	border: 1px solid #e2e8f0;
+	background: #fff;
+	border: 1px solid #e9e4d9;
 	border-radius: 14px;
 	padding: 16px;
 	text-align: center;

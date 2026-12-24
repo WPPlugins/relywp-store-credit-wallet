@@ -365,13 +365,24 @@
 
 /* RelyWP logo in header */
 .sscp-relywp-logo-link {
-    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 6px;
+    transition: background 0.25s ease;
 }
 
+.sscp-relywp-logo-link:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Render the RelyWP mark in white on the coloured header. */
 .sscp-relywp-logo {
     height: 24px;
     width: auto;
     display: block;
+    filter: brightness(0) invert(1);
+    opacity: 0.95;
 }
 
 /* Integration with existing WordPress admin styles */
